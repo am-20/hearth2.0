@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Hearth: your calendar, tasks, goals and pages in one place." />
+    <meta name="theme-color" content="#f6f1e7" />
+
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hearth" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <title>Hearth</title>
+    <script>
+      // Pick Paper or Night before anything paints, so launching never flashes the wrong colour.
+      // Keep in step with src/lib/look.ts.
+      ;(function () {
+        var choice = 'auto'
+        try { choice = localStorage.getItem('hearth-look') || 'auto' } catch (e) {}
+        var h = new Date().getHours()
+        var look = choice === 'paper' || choice === 'night' ? choice : h >= 7 && h < 19 ? 'paper' : 'night'
+        document.documentElement.dataset.look = look
+      })()
+    </script>
+    <style>
+      html { background: #f6f1e7; }
+      html[data-look='night'] { background: #15110e; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

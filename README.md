@@ -1,1 +1,49 @@
-# hearth2.0
+# Hearth 2.0
+
+Your calendar, tasks, goals and pages in one place, built to replace Apple Calendar and Reminders.
+It's a web app: add it to the iPhone home screen, and use it in a browser on a computer.
+
+## Where it stands
+
+| Step | What | State |
+| --- | --- | --- |
+| 0 | Foundation: always opens (even offline), tabs and Add, Paper and Night looks, sign-in, sync | ✅ |
+| 1 | Calendar: events and tasks, Apple-style repeats, Day / 3 days / Week / Month, sheets, calendar import | next |
+| 2 | Adding: English + Russian smart line, voice, lock-screen and Siri Shortcut, lists, swipes | |
+| 3 | Alerts (push notifications) | |
+| 4 | Goals, morning home, Pages, personal touches | |
+| 5 | Computer extras: week planning with the Inbox beside it, the year view | |
+
+## Setting it up
+
+1. **Database (once).** In Supabase → SQL Editor → New query, paste all of `supabase/schema.sql` and press Run.
+   It adds a new `records` table and leaves the old Hearth's data alone. Sign-in uses the same account as before.
+2. **Hosting.** In Cloudflare → Workers & Pages → Create → Pages → Connect to Git, pick this repository.
+   - Build command: `npm run build`
+   - Output directory: `dist`
+   - Environment variables (copy them from the old Hearth's Pages project): `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
+3. **Password reset links.** In Supabase → Authentication → URL Configuration, add the new site's address
+   (for example `https://hearth2.pages.dev`) to the redirect URLs.
+
+hearth-app.dev keeps pointing at the old Hearth until you move it.
+
+## Working on it
+
+```bash
+npm install
+npm run dev      # without a .env.local the app runs on this device only
+npm test
+npm run lint
+npm run build
+```
+
+Copy `.env.example` to `.env.local` to sign in and sync during development.
+
+## How it's built
+
+- React 19, TypeScript, Vite, Zustand, Supabase. Fonts: Fraunces and Inter.
+- **Records.** Everything is a small record (`src/data/types.ts`) saved on the device first and synced one by one
+  (`src/data/sync.ts`). The newer edit of a record wins, on the device and on the server.
+- **Always opens.** Signed in on a device, the app opens at once with the copy saved there and never waits for Supabase.
+  The service worker (`public/sw.js`) gives the network 3 seconds, never saves error pages, and falls back to the saved copy.
+- **Looks.** Paper from 07:00, Night from 19:00, or a fixed choice in Settings (`src/lib/look.ts`).
