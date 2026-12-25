@@ -122,7 +122,10 @@ describe('readIcs', () => {
 
   it('flags rules it can only bring over roughly', () => {
     expect(r.simplified).toEqual(['Odd rule'])
-    expect(byTitle(r, 'Odd rule').repeat?.until).toBe(local('2027-01-31T18:59:59Z').date)
+    // The last date is the one whose start (08:00 in Almaty) is still before the end moment.
+    const end = local('2027-01-31T18:59:59Z')
+    const start = local('2027-01-06T03:00:00Z')
+    expect(byTitle(r, 'Odd rule').repeat?.until).toBe(end.time < start.time ? addDays(end.date, -1) : end.date)
   })
 
   it('keeps a changed date whose series is missing as its own event', () => {
@@ -170,5 +173,22 @@ describe('readIcs review fixes', () => {
     const text = cal('Home', ev('UID:a', 'DTSTART;VALUE=DATE:20270110', 'SUMMARY:A'))
     const r = readIcs([{ name: 'Home.ics', text }, { name: 'Home 2.ics', text }], '2026-01-01', '2027-12-31', 0)
     expect(r.events.map((e) => e.title)).toEqual(['A'])
+  })
+
+  it('ends a series split with "save for future events" before the split date', () => {
+    // Like Apple: the old series ends at 11:00 on the 20th, the event is at 12:00 on Saturdays.
+    const until = local('2026-06-20T06:00:00Z')
+    const start = local('2026-06-06T07:00:00Z')
+    const text = cal(
+      'Sport',
+      ev('UID:a', 'DTSTART:20260606T070000Z', 'DTEND:20260606T080000Z', 'RRULE:FREQ=WEEKLY;UNTIL=20260620T060000Z', 'SUMMARY:Old'),
+      ev('UID:b', 'DTSTART:20260620T070000Z', 'DTEND:20260620T080000Z', 'RRULE:FREQ=WEEKLY', 'SUMMARY:New'),
+    )
+    const r = readIcs([{ name: 'Sport.ics', text }], '2026-01-01', '2027-12-31', 0)
+    const old = r.events.find((e) => e.title === 'Old')!
+    expect(old.repeat?.until).toBe(until.time < start.time ? addDays(until.date, -1) : until.date)
+    const recs = Object.fromEntries(r.events.map((e, n) => [String(n), { id: String(n), kind: 'event', data: e as unknown as Record<string, unknown>, updatedAt: 1 } as Rec]))
+    const onSplitDay = expand(recs, local('2026-06-20T07:00:00Z').date, local('2026-06-20T07:00:00Z').date)
+    expect(onSplitDay.map((o) => o.title)).toEqual(['New'])
   })
 })

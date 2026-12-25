@@ -236,7 +236,11 @@ function readRule(value: string, start: When): { rule: Repeat; simplified: boole
   if (parts.COUNT) rule.count = Math.max(1, parseInt(parts.COUNT, 10) || 1)
   else if (parts.UNTIL) {
     const until = readWhen(parts.UNTIL, {})
-    if (until) rule.until = until.date
+    if (until) {
+      // Apple's "save for future events" ends the old series a little before the split
+      // date's start time; that date then belongs to the new series only.
+      rule.until = start.time && until.time && until.time < start.time ? addDays(until.date, -1) : until.date
+    }
   }
   return { rule, simplified }
 }
