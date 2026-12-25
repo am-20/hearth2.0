@@ -213,22 +213,25 @@ function readRule(value: string, start: When): { rule: Repeat; simplified: boole
     if (days.length) rule.days = [...new Set(days.map((x) => x.day))]
     // Only matters every 2+ weeks: which days count as the same week.
     if (parts.WKST === 'SU' && rule.interval > 1) rule.wkst = 0
-    if (days.some((x) => x.pos !== undefined) || monthDays.length || months.length) simplified = true
+    if (days.some((x) => x.pos !== undefined) || monthDays.length || months.length || setPos.length) simplified = true
   } else if (freq === 'monthly') {
     const p = position()
+    // Apple's "last day of the month": the last of the 28th to 31st that the month has.
+    const lastDay = !days.length && setPos.length === 1 && setPos[0] === -1 && [28, 29, 30, 31].every((d) => monthDays.includes(d))
     if (p) Object.assign(rule, p)
-    else if (monthDays.length === 1 && monthDays[0] === -1) Object.assign(rule, { pos: -1, posDay: 'day' })
+    else if (lastDay || (monthDays.length === 1 && monthDays[0] === -1)) Object.assign(rule, { pos: -1, posDay: 'day' })
     else if (monthDays.length && monthDays.every((d) => d >= 1 && d <= 31)) rule.monthDays = monthDays
+    if (setPos.length && !p && !lastDay) simplified = true
     if ((days.length && !p) || (monthDays.length && monthDays.some((d) => d < 1) && !(monthDays.length === 1 && monthDays[0] === -1)))
       simplified = true
   } else if (freq === 'yearly') {
     if (months.length) rule.months = months.filter((m) => m >= 1 && m <= 12)
     const p = position()
     if (p) Object.assign(rule, p)
-    else if (days.length) simplified = true
+    else if (days.length || setPos.length) simplified = true
     const startDay = Number(start.date.slice(8, 10))
     if (monthDays.length && !(monthDays.length === 1 && monthDays[0] === startDay)) simplified = true
-  } else if (days.length || monthDays.length || months.length) {
+  } else if (days.length || monthDays.length || months.length || setPos.length) {
     simplified = true
   }
   for (const k of ['BYHOUR', 'BYMINUTE', 'BYSECOND', 'BYYEARDAY', 'BYWEEKNO']) if (parts[k]) simplified = true
@@ -316,6 +319,8 @@ function readEvent(b: Block, n: number): Parsed | null {
     const r = rule.rule
     if (r.days) r.days = r.days.map((d) => (((d + shift) % 7) + 7) % 7)
     if (typeof r.posDay === 'number') r.posDay = (((r.posDay + shift) % 7) + 7) % 7
+    // "The last day" or "the first weekday" can't move by a day and stay the same kind of rule.
+    else if (r.pos !== undefined) rule.simplified = true
     if (r.monthDays) {
       const moved = r.monthDays.map((d) => d + shift)
       if (moved.every((d) => d >= 1 && d <= 31)) r.monthDays = moved
@@ -355,7 +360,8 @@ function readEvent(b: Block, n: number): Parsed | null {
       startTime: start.time,
       end: end.date,
       endTime: allDay ? undefined : end.time,
-      location: text('LOCATION'),
+      // Apple puts a place's name and address on separate lines.
+      location: text('LOCATION')?.split(/\s*\n\s*/).filter(Boolean).join(', '),
       notes: text('DESCRIPTION'),
       url: text('URL'),
       travel,

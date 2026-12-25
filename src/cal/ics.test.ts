@@ -191,4 +191,28 @@ describe('readIcs review fixes', () => {
     const onSplitDay = expand(recs, local('2026-06-20T07:00:00Z').date, local('2026-06-20T07:00:00Z').date)
     expect(onSplitDay.map((o) => o.title)).toEqual(['New'])
   })
+
+  it('brings over "last day of the month" as one date a month', () => {
+    const r = read(cal('Home', ev('UID:m', 'DTSTART;VALUE=DATE:20260131', 'RRULE:FREQ=MONTHLY;UNTIL=20260630;BYSETPOS=-1;BYMONTHDAY=28,29,30,31', 'SUMMARY:Recap')))
+    const occs = expand(asRec(r.events[0]), '2026-01-01', '2026-12-31').map((o) => o.start)
+    expect(occs).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30'])
+    expect(r.simplified).toEqual([])
+  })
+
+  it('flags a position on month days it cannot follow', () => {
+    const r = read(cal('Home', ev('UID:m', 'DTSTART;VALUE=DATE:20260101', 'RRULE:FREQ=MONTHLY;BYSETPOS=1;BYMONTHDAY=1,15', 'SUMMARY:Pay')))
+    expect(r.simplified).toEqual(['Pay'])
+  })
+
+  it('keeps a place name apart from its address', () => {
+    const r = read(cal('Home', ev('UID:h', 'DTSTART;VALUE=DATE:20261104', 'LOCATION:Noorsulu\\nNazarbayev Avenue\\, Almaty', 'SUMMARY:Haircut')))
+    expect(r.events[0].location).toBe('Noorsulu, Nazarbayev Avenue, Almaty')
+  })
+
+  it('flags a last-day rule that lands on another date here', () => {
+    // 21:00 in Almaty: the same date west of Almaty and in Almaty, the next date east of it.
+    const r = read(cal('Home', ev('UID:m', 'DTSTART;TZID=Asia/Almaty:20260131T210000', 'DTEND;TZID=Asia/Almaty:20260131T220000', 'RRULE:FREQ=MONTHLY;BYSETPOS=-1;BYMONTHDAY=28,29,30,31', 'SUMMARY:Recap')))
+    const movesDate = local('2026-01-31T16:00:00Z').date !== '2026-01-31'
+    expect(r.simplified).toEqual(movesDate ? ['Recap'] : [])
+  })
 })
