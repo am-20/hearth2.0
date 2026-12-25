@@ -27,7 +27,8 @@ export const useSync = create<SyncState>()(() => ({
 }))
 
 const TABLE = 'records'
-const META_KEY = 'hearth-sync'
+// Not "hearth-sync": the old Hearth used that name on the same address.
+const META_KEY = 'hearth2-sync'
 const PUSH_DELAY = 600
 const POLL = 60_000
 const FULL_PULL_EVERY = 24 * 60 * 60 * 1000
@@ -60,14 +61,25 @@ let cleanups: (() => void)[] = []
 const setStatus = (status: SyncStatus, message: string | null = null) =>
   useSync.setState((s) => ({ status, message, lastSynced: status === 'synced' ? Date.now() : s.lastSynced }))
 
-function loadMeta(forUser: string): Meta {
+/** Reads the saved sync bookmark; anything unexpected starts over from scratch. */
+export function readMeta(raw: string | null, forUser: string): Meta {
   try {
-    const m = JSON.parse(localStorage.getItem(META_KEY) ?? 'null') as Meta | null
-    if (m && m.userId === forUser) return m
+    const m = JSON.parse(raw ?? 'null') as Partial<Meta> | null
+    if (m && m.userId === forUser && Number.isFinite(m.cursor) && Number.isFinite(m.fullAt)) {
+      return { userId: forUser, cursor: m.cursor as number, fullAt: m.fullAt as number }
+    }
   } catch {
     // Start fresh.
   }
   return { userId: forUser, cursor: 0, fullAt: 0 }
+}
+
+function loadMeta(forUser: string): Meta {
+  try {
+    return readMeta(localStorage.getItem(META_KEY), forUser)
+  } catch {
+    return readMeta(null, forUser)
+  }
 }
 
 function saveMeta() {
