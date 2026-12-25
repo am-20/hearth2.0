@@ -18,10 +18,13 @@ It's a web app: add it to the iPhone home screen, and use it in a browser on a c
 
 1. **Database (once).** In Supabase → SQL Editor → New query, paste all of `supabase/schema.sql` and press Run.
    It adds a new `records` table and leaves the old Hearth's data alone. Sign-in uses the same account as before.
-2. **Hosting.** In Cloudflare → Workers & Pages → Create → Pages → Connect to Git, pick this repository.
+2. **Hosting.** In Cloudflare → Workers & Pages → Create → Import a repository, pick this repository.
    - Build command: `npm run build`
-   - Output directory: `dist`
-   - Environment variables (copy them from the old Hearth's Pages project): `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - Deploy command: `npx wrangler deploy` (settings are in `wrangler.jsonc`)
+   - Preview command (if asked): `npx wrangler versions upload`
+   - Path (under Advanced settings): leave empty, so commands run from the repository's top folder
+   - Build variables (copy them from the old Hearth's project): `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+     They are needed while building. If Settings in the app has no Sync section, they were missing.
 3. **Password reset links.** In Supabase → Authentication → URL Configuration, add the new site's address
    (for example `https://hearth2.pages.dev`) to the redirect URLs.
 
