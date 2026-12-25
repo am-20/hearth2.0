@@ -4,6 +4,7 @@ import { Logo } from '../components/Logo'
 import { ofKind, useData } from '../data/store'
 import type { Task } from '../data/types'
 import { go, TABS, useRoute, type Route } from '../lib/router'
+import { ItemSheet } from '../sheet/ItemSheet'
 import { AddSheet } from './AddSheet'
 import { openAdd } from './addSheet'
 import { SyncDot } from './SyncDot'
@@ -16,7 +17,7 @@ const TAB: Record<(typeof TABS)[number], { label: string; icon: LucideIcon }> = 
 }
 
 function useInboxCount() {
-  return useData((s) => ofKind<Task>(s.records, 'task').filter((t) => t.data.list === 'inbox' && !t.data.done).length)
+  return useData((s) => ofKind<Task>(s.records, 'task').filter((t) => !t.data.date && !t.data.done).length)
 }
 
 function TabLink({ name, route, count }: { name: (typeof TABS)[number]; route: Route; count?: number }) {
@@ -63,7 +64,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </a>
       </aside>
 
-      <main className="main" key={route}>
+      <main className={`main${route === 'today' ? ' main-cal' : ''}`} key={route}>
         {children}
       </main>
 
@@ -78,6 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
 
       <AddSheet />
+      <ItemSheet />
     </div>
   )
 }

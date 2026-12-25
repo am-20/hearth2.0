@@ -8,7 +8,7 @@ It's a web app: add it to the iPhone home screen, and use it in a browser on a c
 | Step | What | State |
 | --- | --- | --- |
 | 0 | Foundation: always opens (even offline), tabs and Add, Paper and Night looks, sign-in, sync | ✅ |
-| 1 | Calendar: events and tasks, Apple-style repeats, Day / 3 days / Week / Month, sheets, calendar import | next |
+| 1 | Calendar: events and tasks, Apple-style repeats, Day / 3 days / Week / Month, sheets ✅ · calendar import | in progress |
 | 2 | Adding: English + Russian smart line, voice, lock-screen and Siri Shortcut, lists, swipes | |
 | 3 | Alerts (push notifications) | |
 | 4 | Goals, morning home, Pages, personal touches | |

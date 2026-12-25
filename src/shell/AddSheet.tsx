@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useData } from '../data/store'
 import type { Task } from '../data/types'
+import { openNew } from '../sheet/sheetState'
 import { closeAdd, registerAddInput, useAddSheet } from './addSheet'
 
 /** Keeps the sheet above the iPhone keyboard, which covers fixed elements otherwise. */
@@ -86,9 +87,23 @@ export function AddSheet() {
           <span className="add-note" aria-live="polite">
             {added ? (added === 1 ? 'Added to Inbox' : `${added} added to Inbox`) : 'Lands in your Inbox. Sort it later.'}
           </span>
-          <button type="button" className="link-btn" onClick={close} tabIndex={open ? 0 : -1}>
-            Done
-          </button>
+          <span className="add-actions">
+            <button
+              type="button"
+              className="link-btn"
+              tabIndex={open ? 0 : -1}
+              onClick={() => {
+                const title = text.trim()
+                close()
+                openNew('task', { title })
+              }}
+            >
+              Details
+            </button>
+            <button type="button" className="link-btn" onClick={close} tabIndex={open ? 0 : -1}>
+              Done
+            </button>
+          </span>
         </div>
       </form>
     </div>

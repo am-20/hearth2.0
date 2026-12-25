@@ -1,3 +1,5 @@
+import type { Repeat } from '../cal/repeat'
+
 /**
  * Everything Hearth keeps is a record: a small JSON object with an id and a kind.
  * Each record syncs on its own, so editing one thing never rewrites anything else.
@@ -12,12 +14,44 @@ export interface Rec<T = Record<string, unknown>> {
   deleted?: boolean
 }
 
-/** A to-do. Dates, repeats and alerts arrive with the calendar. */
+/** A to-do, like an Apple reminder. Alerts arrive in a later step. */
 export interface Task {
   title: string
   done: boolean
   doneAt?: number
-  /** Where it lives; "inbox" until it's sorted. */
+  /** Where it lives. A task without a date shows in the Inbox. */
   list: string
   createdAt: number
+  notes?: string
+  url?: string
+  /** Due date, "YYYY-MM-DD". */
+  date?: string
+  /** Due time, "HH:mm". */
+  time?: string
+  repeat?: Repeat
+}
+
+/** An event, like in Apple Calendar. Times are local, "HH:mm". */
+export interface CalEvent {
+  title: string
+  allDay: boolean
+  start: string
+  startTime?: string
+  end: string
+  endTime?: string
+  location?: string
+  notes?: string
+  url?: string
+  /** Minutes of travel before the event. */
+  travel?: number
+  repeat?: Repeat
+  /** Changes to single dates of a repeating event, by the date it would have been on. */
+  exceptions?: Record<string, EventException>
+  createdAt: number
+}
+
+export type EventFields = Omit<CalEvent, 'repeat' | 'exceptions' | 'createdAt'>
+
+export interface EventException extends Partial<EventFields> {
+  deleted?: boolean
 }
