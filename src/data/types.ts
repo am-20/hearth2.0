@@ -29,6 +29,14 @@ export interface Task {
   /** Due time, "HH:mm". */
   time?: string
   repeat?: Repeat
+  /** Marked important with ! */
+  flagged?: boolean
+}
+
+/** A list of tasks that aren't for a particular day, like groceries. Tasks point to it by id. */
+export interface TaskList {
+  name: string
+  createdAt: number
 }
 
 /** An event, like in Apple Calendar. Times are local, "HH:mm". */

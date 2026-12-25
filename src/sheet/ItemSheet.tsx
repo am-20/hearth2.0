@@ -4,6 +4,7 @@ import { changeOne, splitFuture } from '../cal/edit'
 import { deleteItem } from '../cal/actions'
 import { eventOn } from '../cal/model'
 import { describe, endRepeatLabel, followStart, type Repeat } from '../cal/repeat'
+import { listIdFor } from '../data/lists'
 import { useData } from '../data/store'
 import type { CalEvent, EventFields, Task } from '../data/types'
 import { addDays, diffDays, fromMin, nowMin, todayKey, toMin } from '../lib/dates'
@@ -30,6 +31,9 @@ interface Draft {
   date: string
   hasTime: boolean
   time: string
+  /** New tasks from the Add line: the list typed after # and the ! mark. */
+  listName?: string
+  flagged?: boolean
 }
 
 const TRAVEL = [0, 5, 15, 30, 60, 90, 120]
@@ -68,7 +72,16 @@ function draftFor(target: SheetTarget, records: ReturnType<typeof useData.getSta
     if (target.min !== undefined) {
       d.startTime = fromMin(target.min)
       d.endTime = target.min + 60 >= 24 * 60 ? '23:59' : fromMin(target.min + 60)
+      if (target.kind === 'task') {
+        d.hasTime = true
+        d.time = fromMin(target.min)
+      }
     }
+    if (target.endMin !== undefined) d.endTime = fromMin(target.endMin)
+    if (target.endDate) d.end = target.endDate
+    if (target.repeat) d.repeat = target.repeat
+    d.listName = target.listName
+    d.flagged = target.flagged
     return d
   }
   const rec = records[target.recId]
@@ -210,7 +223,10 @@ function SheetBody({ target }: { target: SheetTarget }) {
       time: draft.hasDate && draft.hasTime ? draft.time : undefined,
       repeat: draft.hasDate ? draft.repeat : undefined,
     }
-    if (isNew) add<Task>('task', { done: false, list: 'inbox', createdAt: Date.now(), ...data } as Task)
+    if (isNew) {
+      const list = draft.listName ? listIdFor(draft.listName).id : 'inbox'
+      add<Task>('task', { done: false, list, createdAt: Date.now(), ...data, ...(draft.flagged ? { flagged: true } : {}) } as Task)
+    }
     else if (editId) update<Task>(editId, data)
     closeSheet()
   }

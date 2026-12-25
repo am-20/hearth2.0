@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export const useAddSheet = create<{ open: boolean }>()(() => ({ open: false }))
+export const useAddSheet = create<{ open: boolean; text: string }>()(() => ({ open: false, text: '' }))
 
 let input: HTMLInputElement | null = null
 export const registerAddInput = (el: HTMLInputElement | null) => {
@@ -11,12 +11,23 @@ export const registerAddInput = (el: HTMLInputElement | null) => {
  * Opens the Add sheet. The field is focused right here, inside the tap, because
  * iPhone only raises the keyboard for focus that happens during a tap.
  */
-export function openAdd() {
+export function openAdd(text?: string) {
   input?.focus({ preventScroll: true })
-  useAddSheet.setState({ open: true })
+  useAddSheet.setState(text === undefined ? { open: true } : { open: true, text })
 }
 
 export function closeAdd() {
   input?.blur()
-  useAddSheet.setState({ open: false })
+  useAddSheet.setState({ open: false, text: '' })
+}
+
+/** A link like /#/add?text=Call%20mom (from the Shortcut) opens the sheet with the words filled in. */
+export function openFromLink(hash = window.location.hash): boolean {
+  const m = /^#\/?add(?:\?(.*))?$/.exec(hash)
+  if (!m) return false
+  const text = new URLSearchParams(m[1] ?? '').get('text') ?? ''
+  history.replaceState(null, '', window.location.pathname + window.location.search + '#/today')
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+  openAdd(text)
+  return true
 }

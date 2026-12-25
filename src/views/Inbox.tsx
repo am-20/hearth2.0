@@ -1,5 +1,6 @@
 import { Check, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { listOf, listsOf } from '../data/lists'
 import { ofKind, useData } from '../data/store'
 import type { Rec, Task } from '../data/types'
 import { toggleTask } from '../cal/actions'
@@ -15,6 +16,7 @@ export function Inbox() {
   const remove = useData((s) => s.remove)
   const [settling, setSettling] = useState<string[]>([])
   const [showDone, setShowDone] = useState(false)
+  const [tab, setTab] = useState('inbox')
   const timers = useRef(new Map<string, number>())
 
   useEffect(() => {
@@ -22,7 +24,13 @@ export function Inbox() {
     return () => map.forEach((t) => window.clearTimeout(t))
   }, [])
 
-  const tasks = ofKind<Task>(records, 'task').filter((t) => !t.data.date)
+  const lists = listsOf(records)
+  // A list deleted on another device falls back to the Inbox tab.
+  const here = lists.some((l) => l.id === tab) ? tab : 'inbox'
+  const undated = ofKind<Task>(records, 'task').filter((t) => !t.data.date)
+  const tasks = undated.filter((t) => listOf(records, t.data) === here)
+  const left = (id: string) => undated.filter((t) => !t.data.done && listOf(records, t.data) === id).length
+  const listName = lists.find((l) => l.id === here)?.data.name
   const open = tasks
     .filter((t) => !t.data.done || settling.includes(t.id))
     .sort((a, b) => b.data.createdAt - a.data.createdAt)
@@ -48,11 +56,31 @@ export function Inbox() {
   return (
     <>
       <ViewHead title="Inbox" />
+      {lists.length > 0 && (
+        <div className="list-tabs" role="tablist" aria-label="Lists">
+          {[{ id: 'inbox', name: 'Inbox' }, ...lists.map((l) => ({ id: l.id, name: l.data.name }))].map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              role="tab"
+              aria-selected={here === l.id}
+              className={`list-tab${here === l.id ? ' on' : ''}`}
+              onClick={() => {
+                setTab(l.id)
+                setShowDone(false)
+              }}
+            >
+              {l.name}
+              {left(l.id) > 0 && <span className="list-tab-n">{left(l.id)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       {open.length === 0 ? (
         <section className="empty">
-          <h2>All clear</h2>
-          <p>Anything you add lands here until you give it a date.</p>
-          <button type="button" className="btn" onClick={openAdd}>
+          <h2>{listName ? `Nothing in ${listName}` : 'All clear'}</h2>
+          <p>{listName ? `Add “#${listName}” to a line to put it here.` : 'Anything you add lands here until you give it a date.'}</p>
+          <button type="button" className="btn" onClick={() => openAdd()}>
             <Plus size={18} aria-hidden="true" /> Add something
           </button>
         </section>

@@ -15,6 +15,12 @@
   --ok: #4f8a5b;
   --shadow: 0 10px 30px rgb(60 40 20 / 0.14);
   --bar: rgb(246 241 231 / 0.86);
+  /* What the Add line understood: tints that keep dark text easy to read. */
+  --hl-date: #ecdab4;
+  --hl-time: #d6ddf3;
+  --hl-rep: #d3e7cf;
+  --hl-list: #f1d5e3;
+  --hl-flag: #f5cfc4;
 }
 
 [data-look='night'] {
@@ -32,6 +38,12 @@
   --ok: #5fa56d;
   --shadow: 0 10px 30px rgb(0 0 0 / 0.45);
   --bar: rgb(21 17 14 / 0.86);
+  /* Deep tints that keep light text easy to read. */
+  --hl-date: #5c4824;
+  --hl-time: #2e3a66;
+  --hl-rep: #2a4b31;
+  --hl-list: #5c2c46;
+  --hl-flag: #6b2b22;
 }
 
 :root {
@@ -1740,4 +1752,201 @@ button.row-title {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* ---------- Add: the line, what it understood, and the note after ---------- */
+.add-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.add-field .add-input {
+  position: relative;
+  background: transparent;
+}
+
+.add-mirror {
+  position: absolute;
+  inset: 0;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  font-size: 17px;
+  line-height: 46px;
+  white-space: pre;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+}
+
+.hl {
+  color: transparent;
+  border-radius: 5px;
+  /* A shadow, not padding, so the marks never shift the letters. */
+  box-shadow: 0 0 0 2px var(--hl);
+  background: var(--hl);
+}
+
+.hl-date { --hl: var(--hl-date); }
+.hl-time { --hl: var(--hl-time); }
+.hl-rep { --hl: var(--hl-rep); }
+.hl-list { --hl: var(--hl-list); }
+.hl-flag { --hl: var(--hl-flag); }
+
+.add-preview {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.ap-title {
+  font-weight: 600;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.ap-flag {
+  color: var(--accent-ink);
+  margin-right: 6px;
+}
+
+.ap-what {
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.ap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--hl);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.add-hint {
+  margin: 12px 2px 0;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.add-foot .link-btn {
+  min-height: 44px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 12px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 10px 10px 10px 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 15px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s var(--ease);
+}
+
+.toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.toast-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast-undo {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-soft);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .toast {
+    bottom: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
+}
+
+/* ---------- Lists along the top of the Inbox ---------- */
+.list-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 2px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.list-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.list-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.list-tab.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.list-tab-n {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.list-tab.on .list-tab-n {
+  color: inherit;
+  opacity: 0.7;
 }

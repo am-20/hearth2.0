@@ -1,12 +1,14 @@
 import { CalendarDays, Inbox, Plus, Settings, StickyNote, Target, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Logo } from '../components/Logo'
+import { listOf } from '../data/lists'
 import { ofKind, useData } from '../data/store'
 import type { Task } from '../data/types'
 import { go, TABS, useRoute, type Route } from '../lib/router'
 import { ItemSheet } from '../sheet/ItemSheet'
 import { AddSheet } from './AddSheet'
-import { openAdd } from './addSheet'
+import { openAdd, openFromLink } from './addSheet'
+import { Toast } from './Toast'
 import { SyncDot } from './SyncDot'
 
 const TAB: Record<(typeof TABS)[number], { label: string; icon: LucideIcon }> = {
@@ -17,7 +19,7 @@ const TAB: Record<(typeof TABS)[number], { label: string; icon: LucideIcon }> = 
 }
 
 function useInboxCount() {
-  return useData((s) => ofKind<Task>(s.records, 'task').filter((t) => !t.data.date && !t.data.done).length)
+  return useData((s) => ofKind<Task>(s.records, 'task').filter((t) => !t.data.date && !t.data.done && listOf(s.records, t.data) === 'inbox').length)
 }
 
 function TabLink({ name, route, count }: { name: (typeof TABS)[number]; route: Route; count?: number }) {
@@ -40,6 +42,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const inbox = useInboxCount()
   const counts: Partial<Record<Route, number>> = { inbox }
 
+  // The lock-screen Shortcut opens hearth-app.dev/#/add?text=…
+  useEffect(() => {
+    openFromLink()
+    const onHash = () => openFromLink()
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -47,7 +57,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Logo size={26} />
           <span>Hearth</span>
         </div>
-        <button type="button" className="btn primary side-add" onClick={openAdd}>
+        <button type="button" className="btn primary side-add" onClick={() => openAdd()}>
           <Plus size={18} aria-hidden="true" /> Add
         </button>
         <nav className="side-nav" aria-label="Sections">
@@ -71,7 +81,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <nav className="tabbar" aria-label="Sections">
         <TabLink name="today" route={route} />
         <TabLink name="inbox" route={route} count={inbox} />
-        <button type="button" className="tab-add" onClick={openAdd} aria-label="Add">
+        <button type="button" className="tab-add" onClick={() => openAdd()} aria-label="Add">
           <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
         </button>
         <TabLink name="goals" route={route} />
@@ -80,6 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <AddSheet />
       <ItemSheet />
+      <Toast />
     </div>
   )
 }
