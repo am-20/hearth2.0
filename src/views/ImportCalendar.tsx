@@ -11,7 +11,7 @@ const TO = '2027-12-31'
 type Step =
   | { name: 'start' }
   | { name: 'reading' }
-  | { name: 'preview'; result: IcsResult; fresh: IcsResult['events']; already: number }
+  | { name: 'preview'; result: IcsResult; fresh: IcsResult['events']; already: number; saving?: boolean }
   | { name: 'done'; count: number }
   | { name: 'error'; message: string }
 
@@ -42,9 +42,24 @@ export function ImportCalendar() {
   }
 
   const run = () => {
-    if (step.name !== 'preview') return
-    useData.getState().addMany<CalEvent>('event', step.fresh)
-    setStep({ name: 'done', count: step.fresh.length })
+    if (step.name !== 'preview' || step.saving) return
+    setStep({ ...step, saving: true })
+    const before = useData.getState()
+    try {
+      useData.getState().addMany<CalEvent>('event', step.fresh)
+      setStep({ name: 'done', count: step.fresh.length })
+    } catch {
+      // The device ran out of room to save them: take them out again so nothing is half added.
+      try {
+        useData.setState({ records: before.records, dirty: before.dirty })
+      } catch {
+        // Saving the smaller copy failed too; the in-memory copy is already back as it was.
+      }
+      setStep({
+        name: 'error',
+        message: `This device doesn't have room to save ${n(step.fresh.length)} events at once, so nothing was added. Try one calendar at a time.`,
+      })
+    }
   }
 
   const chooser = (label: string) => (
@@ -97,7 +112,7 @@ export function ImportCalendar() {
           )}
           <div className="import-actions">
             {step.fresh.length > 0 && (
-              <button type="button" className="btn primary" onClick={run}>
+              <button type="button" className="btn primary" onClick={run} disabled={step.saving}>
                 Import {n(step.fresh.length)} events
               </button>
             )}

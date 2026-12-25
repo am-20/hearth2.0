@@ -1,6 +1,7 @@
 import type { CalEvent, EventFields } from '../data/types'
 import { addDays, diffDays, keyOf, type DateKey } from '../lib/dates'
 import { changeOne } from './edit'
+import { eventOn } from './model'
 import { occurrences, type PosDay, type Repeat } from './repeat'
 
 /**
@@ -210,6 +211,8 @@ function readRule(value: string, start: When): { rule: Repeat; simplified: boole
 
   if (freq === 'weekly') {
     if (days.length) rule.days = [...new Set(days.map((x) => x.day))]
+    // Only matters every 2+ weeks: which days count as the same week.
+    if (parts.WKST === 'SU' && rule.interval > 1) rule.wkst = 0
     if (days.some((x) => x.pos !== undefined) || monthDays.length || months.length) simplified = true
   } else if (freq === 'monthly') {
     const p = position()
@@ -240,8 +243,20 @@ function readRule(value: string, start: When): { rule: Repeat; simplified: boole
 
 /* ---------- Events ---------- */
 
+/** A series written in a named zone: its wall-clock times there, to place each date. */
+interface Zoned {
+  zone: string
+  /** Days between the wall date there and the date here. */
+  shift: number
+  startTime: string
+  /** Days from the wall start to the wall end. */
+  span: number
+  endTime: string
+}
+
 interface Parsed {
   uid: string
+  zoned?: Zoned
   fields: EventFields
   repeat?: Repeat
   simplified: boolean
@@ -303,6 +318,20 @@ function readEvent(b: Block, n: number): Parsed | null {
       else rule.simplified = true
     }
   }
+  let zoned: Zoned | undefined
+  const zone = dtstart.params.TZID?.replace(/^\/+/, '')
+  const wallEnd = dtend && /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/.exec(dtend.value.trim())
+  const wallStart = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/.exec(dtstart.value.trim())
+  if (rule && zone && wallStart && wallEnd && dtend?.params.TZID === dtstart.params.TZID && zonedToUtc(2000, 1, 1, 0, 0, 0, zone) !== null) {
+    const ws = `${wallStart[1]}-${wallStart[2]}-${wallStart[3]}`
+    zoned = {
+      zone,
+      shift,
+      startTime: `${wallStart[4]}:${wallStart[5]}`,
+      span: diffDays(ws, `${wallEnd[1]}-${wallEnd[2]}-${wallEnd[3]}`),
+      endTime: `${wallEnd[4]}:${wallEnd[5]}`,
+    }
+  }
   const exdates = getAll(b, 'EXDATE').flatMap((p) =>
     p.value.split(',').flatMap((v) => {
       const w = readWhen(v, p.params)
@@ -314,6 +343,7 @@ function readEvent(b: Block, n: number): Parsed | null {
 
   return {
     uid: text('UID') ?? `no-uid-${n}`,
+    zoned,
     fields: {
       title: text('SUMMARY') ?? 'Untitled',
       allDay,
@@ -332,6 +362,32 @@ function readEvent(b: Block, n: number): Parsed | null {
     recurrenceId,
     cancelled: (text('STATUS') ?? '').toUpperCase() === 'CANCELLED',
   }
+}
+
+/** The local date and time of a wall-clock time in a zone. */
+function zonedLocal(date: DateKey, time: string, zone: string): When | null {
+  const [y, mo, d] = date.split('-').map(Number)
+  const [h, mi] = time.split(':').map(Number)
+  const t = zonedToUtc(y, mo, d, h, mi, 0, zone)
+  return t === null ? null : localOf(t)
+}
+
+/**
+ * A series repeats at the same time in its own zone. Where that zone changes its clocks
+ * and this one doesn't (or the other way round), those dates get their own time here.
+ */
+function placeEachDate(e: CalEvent, z: Zoned, from: DateKey, to: DateKey): CalEvent {
+  const span = diffDays(e.start, e.end)
+  for (const d of occurrences(e.start, e.repeat, from, to)) {
+    if (e.exceptions?.[d]) continue
+    const wall = addDays(d, -z.shift)
+    const s = zonedLocal(wall, z.startTime, z.zone)
+    const en = zonedLocal(addDays(wall, z.span), z.endTime, z.zone)
+    if (!s || !en) continue
+    if (s.date === d && s.time === e.startTime && en.date === addDays(d, span) && en.time === e.endTime) continue
+    e = { ...e, ...changeOne(e, d, { ...eventOn(e, d), start: s.date, startTime: s.time, end: en.date, endTime: en.time }) }
+  }
+  return e
 }
 
 /** Drops undefined values, which JSON would drop anyway. */
@@ -360,6 +416,7 @@ export function readIcs(files: { name: string; text: string }[], from: DateKey, 
         const exceptions: CalEvent['exceptions'] = {}
         for (const d of master.exdates) exceptions[d] = { deleted: true }
         e = { ...e, exceptions }
+        if (master.zoned) e = placeEachDate(e, master.zoned, from, to)
         // Dates of the series that were changed or cancelled on their own.
         for (const o of parsed) {
           if (o.uid !== master.uid || !o.recurrenceId) continue
@@ -391,5 +448,8 @@ export function readIcs(files: { name: string; text: string }[], from: DateKey, 
       result.events.push({ ...e, icsUid: `${o.uid}@${o.recurrenceId}` })
     }
   }
+  // The same calendar chosen twice: each event comes over once.
+  const seen = new Set<string>()
+  result.events = result.events.filter((e) => !seen.has(e.icsUid) && Boolean(seen.add(e.icsUid)))
   return result
 }

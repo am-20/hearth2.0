@@ -12,7 +12,7 @@ interface DataState {
   dirty: string[]
   add: <T extends object>(kind: string, data: T) => string
   /** Adds many records in one go (an import), saving and syncing once. */
-  addMany: <T extends object>(kind: string, items: T[]) => void
+  addMany: <T extends object>(kind: string, items: T[]) => string[]
   update: <T extends object>(id: string, patch: Partial<T>) => void
   remove: (id: string) => void
   /** Records from the server. */
@@ -39,7 +39,7 @@ export const useData = create<DataState>()(
         return id
       },
       addMany(kind, items) {
-        if (!items.length) return
+        if (!items.length) return []
         const added: Records = {}
         const now = Date.now()
         for (const data of items) {
@@ -47,6 +47,7 @@ export const useData = create<DataState>()(
           added[id] = { id, kind, data: { ...data } as Record<string, unknown>, updatedAt: now }
         }
         set((s) => ({ records: { ...s.records, ...added }, dirty: [...s.dirty, ...Object.keys(added)] }))
+        return Object.keys(added)
       },
       update(id, patch) {
         const prev = get().records[id]

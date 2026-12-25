@@ -27,11 +27,17 @@ export interface Repeat {
   count?: number
   /** Tasks: the next one is counted from when it was done. */
   afterDone?: boolean
+  /** Weeks start on Sunday instead of Monday (rules imported from Apple with WKST=SU). */
+  wkst?: 0
 }
 
 const MAX_PERIODS = 20_000
 
 const mondayFirst = (d: number) => (d + 6) % 7
+/** Where a weekday sits in the rule's week. */
+const inWeek = (r: Repeat, d: number) => (r.wkst === 0 ? d : mondayFirst(d))
+/** The first day of the rule's week holding k. */
+const weekOf = (r: Repeat, k: DateKey) => (r.wkst === 0 ? addDays(k, -weekday(k)) : startOfWeek(k))
 
 function matchesPosDay(k: DateKey, posDay: PosDay) {
   const w = weekday(k)
@@ -59,9 +65,9 @@ function period(start: DateKey, r: Repeat, p: number): DateKey[] {
     case 'daily':
       return [addDays(start, step)]
     case 'weekly': {
-      const monday = addDays(startOfWeek(start), step * 7)
+      const first = addDays(weekOf(r, start), step * 7)
       const days = r.days?.length ? r.days : [weekday(start)]
-      return [...days].sort((a, b) => mondayFirst(a) - mondayFirst(b)).map((d) => addDays(monday, mondayFirst(d)))
+      return [...days].sort((a, b) => inWeek(r, a) - inWeek(r, b)).map((d) => addDays(first, inWeek(r, d)))
     }
     case 'monthly': {
       const first = new Date(s.year, s.month0 + step, 1)
@@ -101,7 +107,7 @@ function periodIndex(start: DateKey, r: Repeat, k: DateKey) {
     case 'daily':
       return Math.floor(diffDays(start, k) / n)
     case 'weekly':
-      return Math.floor(diffDays(startOfWeek(start), startOfWeek(k)) / 7 / n)
+      return Math.floor(diffDays(weekOf(r, start), weekOf(r, k)) / 7 / n)
     case 'monthly':
       return Math.floor((t.year * 12 + t.month0 - (s.year * 12 + s.month0)) / n)
     case 'yearly':

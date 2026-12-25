@@ -139,3 +139,36 @@ describe('readIcs', () => {
     expect(read('hello').events).toEqual([])
   })
 })
+
+describe('readIcs review fixes', () => {
+  const asRec = (data: object) => ({ x: { id: 'x', kind: 'event', data: data as Record<string, unknown>, updatedAt: 1 } as Rec })
+
+  it('keeps every-2-weeks Sunday and Monday together when weeks start on Sunday', () => {
+    const r = read(cal('Home', ev('UID:w', 'DTSTART;VALUE=DATE:20270103', 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,MO;WKST=SU', 'SUMMARY:Swim')))
+    const occs = expand(asRec(r.events[0]), '2027-01-01', '2027-01-31').map((o) => o.start)
+    expect(occs).toEqual(['2027-01-03', '2027-01-04', '2027-01-17', '2027-01-18', '2027-01-31'])
+    expect(r.simplified).toEqual([])
+  })
+
+  it('places each date of a series from a zone with daylight saving at its real time', () => {
+    const r = read(
+      cal('Work', ev('UID:l', 'DTSTART;TZID=Europe/London:20260105T090000', 'DTEND;TZID=Europe/London:20260105T100000', 'RRULE:FREQ=WEEKLY', 'SUMMARY:London call')),
+    )
+    const occs = expand(asRec(r.events[0]), '2026-01-01', '2026-12-31')
+    const at = (iso: string) => {
+      const w = local(iso)
+      return occs.find((o) => o.start === w.date)!
+    }
+    const winter = local('2026-01-12T09:00:00Z') // GMT
+    const summer = local('2026-07-06T08:00:00Z') // BST: 09:00 in London is 08:00 UTC
+    expect(at('2026-01-12T09:00:00Z').startMin).toBe(Number(winter.time.slice(0, 2)) * 60)
+    expect(at('2026-07-06T08:00:00Z').startMin).toBe(Number(summer.time.slice(0, 2)) * 60)
+    expect(occs.length).toBe(52)
+  })
+
+  it('brings an event over once when the same calendar is chosen twice', () => {
+    const text = cal('Home', ev('UID:a', 'DTSTART;VALUE=DATE:20270110', 'SUMMARY:A'))
+    const r = readIcs([{ name: 'Home.ics', text }, { name: 'Home 2.ics', text }], '2026-01-01', '2027-12-31', 0)
+    expect(r.events.map((e) => e.title)).toEqual(['A'])
+  })
+})
