@@ -11,8 +11,17 @@ It's a web app: add it to the iPhone home screen, and use it in a browser on a c
 | 1 | Calendar: events and tasks, Apple-style repeats, Day / 3 days / Week / Month, sheets ✅ · calendar import ✅ | done |
 | 2 | Adding: English + Russian smart line, voice, lock-screen and Siri Shortcut, lists, swipes | |
 | 3 | Alerts (push notifications) | |
-| 4 | Goals, morning home, Pages, personal touches | |
+| 4 | Goals, morning home, Pages, personal touches, a color for each sphere of life | |
 | 5 | Computer extras: week planning with the Inbox beside it, the year view | |
+
+### Spheres of life (step 4)
+
+Events, tasks and goals get a sphere from Goals 2027, shown by color: 📚 Growth, 🌿 Health & Body, 🫂 Family,
+🥂 Socializing, 💋 Love, 🌸 Live for myself, 💵 Finances, 🗺️ Travel, 🏠 Home, 💼 Work.
+
+- Ten colors, each easy to read in both Paper and Night, checked for contrast before they ship.
+- Hearth sets the sphere by itself (from the imported calendar, the title or an emoji); you change it when it's wrong.
+- In Month view the whole chip takes the color.
 
 ## Setting it up
 
