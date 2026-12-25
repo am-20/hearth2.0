@@ -4,6 +4,7 @@ import { ago } from '../lib/date'
 import { useLook, type LookChoice } from '../lib/look'
 import { supabase } from '../lib/supabase'
 import { ViewHead } from '../shell/Shell'
+import { ImportCalendar } from './ImportCalendar'
 
 const LOOKS: { value: LookChoice; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -51,6 +52,8 @@ export function Settings() {
         </div>
         <p className="hint">Auto uses Paper from 07:00 and Night from 19:00.</p>
       </section>
+
+      <ImportCalendar />
 
       {supabase && (
         <section className="group">

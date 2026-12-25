@@ -58,7 +58,7 @@ export function splitFuture(
   )
   return {
     old: endBefore(e, occDate),
-    fresh: { ...next, repeat: rule, exceptions: rule ? exceptions : undefined, createdAt: Date.now() },
+    fresh: { ...next, repeat: rule, exceptions: rule ? exceptions : undefined, calendar: e.calendar, createdAt: Date.now() },
   }
 }
 

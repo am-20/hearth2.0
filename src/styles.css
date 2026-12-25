@@ -1687,3 +1687,57 @@ button.row-title {
 .choice-group button.strong {
   font-weight: 600;
 }
+
+/* Calendar import */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.file-btn {
+  position: relative;
+  cursor: pointer;
+}
+
+.file-btn:focus-within {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.steps {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 14px;
+  padding-left: 22px;
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.import-preview {
+  display: grid;
+  gap: 10px;
+}
+
+.import-big {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.import-facts {
+  display: grid;
+  gap: 2px;
+  padding-left: 18px;
+  color: var(--mute);
+}
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}

@@ -47,10 +47,14 @@ export interface CalEvent {
   repeat?: Repeat
   /** Changes to single dates of a repeating event, by the date it would have been on. */
   exceptions?: Record<string, EventException>
+  /** The calendar it came from in Apple Calendar (later: its Area). */
+  calendar?: string
+  /** Its id in the calendar file it was imported from, so importing twice adds nothing twice. */
+  icsUid?: string
   createdAt: number
 }
 
-export type EventFields = Omit<CalEvent, 'repeat' | 'exceptions' | 'createdAt'>
+export type EventFields = Omit<CalEvent, 'repeat' | 'exceptions' | 'createdAt' | 'calendar' | 'icsUid'>
 
 export interface EventException extends Partial<EventFields> {
   deleted?: boolean
