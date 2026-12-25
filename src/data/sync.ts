@@ -33,6 +33,8 @@ const PUSH_DELAY = 600
 const POLL = 60_000
 const FULL_PULL_EVERY = 24 * 60 * 60 * 1000
 const PAGE = 1000
+// Writes from two devices can commit out of order, so each pull looks a little before the cursor.
+const OVERLAP = 50
 
 interface Meta {
   userId: string
@@ -186,7 +188,7 @@ async function push() {
 async function pull() {
   if (!supabase || !userId || !meta) return
   const full = Date.now() - meta.fullAt > FULL_PULL_EVERY
-  let from = full ? 0 : meta.cursor
+  let from = full ? 0 : Math.max(0, meta.cursor - OVERLAP)
   for (;;) {
     const { data, error } = await supabase
       .from(TABLE)

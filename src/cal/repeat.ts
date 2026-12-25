@@ -158,6 +158,18 @@ export function afterDoneNext(r: Repeat, doneOn: DateKey): DateKey {
 
 /* ---------- Presets and words ---------- */
 
+/** When the start date moves, a preset moves with it ("Every Week" stays on the new weekday). */
+export function followStart(r: Repeat | undefined, from: DateKey, to: DateKey): Repeat | undefined {
+  if (!r || from === to) return r
+  const p = presetOf(r, from)
+  if (p === 'Custom' || p === 'Never') return r
+  const moved: Repeat = { ...presetRule(p, to)! }
+  if (r.until) moved.until = r.until < to ? to : r.until
+  if (r.count) moved.count = r.count
+  if (r.afterDone) moved.afterDone = true
+  return moved
+}
+
 export const PRESETS = ['Never', 'Every Day', 'Every Weekday', 'Every Week', 'Every 2 Weeks', 'Every Month', 'Every Year'] as const
 export type Preset = (typeof PRESETS)[number]
 

@@ -17,7 +17,9 @@ export function changeOne(e: CalEvent, occDate: DateKey, next: EventFields): Par
   const series: EventFields = { ...e, start: occDate, end: addDays(occDate, span) }
   const change: EventException = {}
   for (const f of FIELDS) {
-    if (next[f] !== series[f]) (change as Record<string, unknown>)[f] = next[f]
+    if (next[f] === series[f] || (next[f] === undefined && !series[f])) continue
+    // JSON drops undefined, so a cleared field is kept as an empty value.
+    ;(change as Record<string, unknown>)[f] = next[f] ?? (f === 'travel' ? 0 : '')
   }
   const exceptions = { ...e.exceptions }
   if (Object.keys(change).length) exceptions[occDate] = change
@@ -50,7 +52,10 @@ export function splitFuture(
     const done = occurrences(e.start, e.repeat, e.start, addDays(occDate, -1)).length
     rule = { ...rule, count: Math.max(1, e.repeat.count - done) }
   }
-  const exceptions = Object.fromEntries(Object.entries(e.exceptions ?? {}).filter(([d]) => d > occDate))
+  // One-off changes after this date stay only where the new series still has a date.
+  const exceptions = Object.fromEntries(
+    Object.entries(e.exceptions ?? {}).filter(([d]) => d > occDate && rule && occurrences(next.start, rule, d, d).length),
+  )
   return {
     old: endBefore(e, occDate),
     fresh: { ...next, repeat: rule, exceptions: rule ? exceptions : undefined, createdAt: Date.now() },
@@ -70,11 +75,16 @@ export function deleteFrom(e: CalEvent, occDate: DateKey, scope: Scope): Partial
  */
 export function completeRepeating(t: Task, today = todayKey()): { copy: Task; next: Partial<Task> } | null {
   if (!t.repeat || !t.date) return null
-  const next = t.repeat.afterDone ? afterDoneNext(t.repeat, today) : nextAfter(t.date, t.repeat, t.date)
-  const left = next && (!t.repeat.until || next <= t.repeat.until)
+  // An overdue task skips the dates already missed and moves past today.
+  const after = t.date < today ? today : t.date
+  const next = t.repeat.afterDone ? afterDoneNext(t.repeat, today) : nextAfter(t.date, t.repeat, after)
+  if (!next || (t.repeat.until && next > t.repeat.until)) return null
+  let repeat = t.repeat
+  if (t.repeat.count) {
+    const used = t.repeat.afterDone ? 1 : occurrences(t.date, t.repeat, t.date, addDays(next, -1)).length
+    if (t.repeat.count - used < 1) return null
+    repeat = { ...t.repeat, count: t.repeat.count - used }
+  }
   const copy: Task = { ...t, done: true, doneAt: Date.now(), repeat: undefined, createdAt: Date.now() }
-  if (!left) return null
-  const repeat = t.repeat.count ? { ...t.repeat, count: t.repeat.count - 1 } : t.repeat
-  if (repeat.count !== undefined && repeat.count < 1) return null
-  return { copy, next: { date: next!, repeat } }
+  return { copy, next: { date: next, repeat } }
 }

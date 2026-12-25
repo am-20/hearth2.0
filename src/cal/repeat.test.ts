@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest'
-import { afterDoneNext, describe, nextAfter, occurrences, presetOf, presetRule, type Repeat } from './repeat'
+import { afterDoneNext, describe, nextAfter, occurrences, presetOf, presetRule, followStart, type Repeat } from './repeat'
 
 const range = (start: string, r: Repeat | undefined, from = '2027-01-01', to = '2027-12-31') => occurrences(start, r, from, to)
 
@@ -97,5 +97,18 @@ group('presets and words', () => {
     expect(describe({ freq: 'yearly', interval: 1, months: [5], pos: 1, posDay: 0 }, '2027-05-02')).toBe('Every year on the first Sunday of May')
     expect(describe({ freq: 'weekly', interval: 10, afterDone: true }, '2027-01-04')).toBe('Every 10 weeks after done')
     expect(describe({ freq: 'daily', interval: 3 }, '2027-01-04')).toBe('Every 3 days')
+  })
+})
+
+group('followStart', () => {
+  it('moves a preset to the new start date', () => {
+    const r = presetRule('Every Week', '2027-01-04')!
+    expect(followStart(r, '2027-01-04', '2027-01-05')?.days).toEqual([2])
+    expect(followStart(presetRule('Every Month', '2027-01-04'), '2027-01-04', '2027-01-20')?.monthDays).toEqual([20])
+  })
+  it('keeps custom rules and the end', () => {
+    const custom = { freq: 'weekly' as const, interval: 1, days: [1, 3] }
+    expect(followStart(custom, '2027-01-04', '2027-01-05')).toBe(custom)
+    expect(followStart({ ...presetRule('Every Day', '2027-01-04')!, count: 5 }, '2027-01-04', '2027-01-06')?.count).toBe(5)
   })
 })

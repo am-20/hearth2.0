@@ -14,13 +14,19 @@ export function applyRemote(
 ): { records: Records; dirty: string[] } {
   const records = { ...local }
   const pending = new Set(dirty)
+  let changed = false
   for (const r of remote) {
     const mine = records[r.id]
-    if (mine && mine.updatedAt > r.updatedAt) continue
+    if (mine && mine.updatedAt >= r.updatedAt) {
+      // The same edit is already here: only the pending push is done.
+      if (mine.updatedAt === r.updatedAt && pending.delete(r.id)) changed = true
+      continue
+    }
     records[r.id] = r
     pending.delete(r.id)
+    changed = true
   }
-  return { records, dirty: [...pending] }
+  return changed ? { records, dirty: [...pending] } : { records: local, dirty: [...dirty] }
 }
 
 /** The time stamp for a new edit: now, but always after the record's previous edit. */

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { changeOne, splitFuture } from '../cal/edit'
 import { deleteItem } from '../cal/actions'
 import { eventOn } from '../cal/model'
-import { describe, endRepeatLabel, type Repeat } from '../cal/repeat'
+import { describe, endRepeatLabel, followStart, type Repeat } from '../cal/repeat'
 import { useData } from '../data/store'
 import type { CalEvent, EventFields, Task } from '../data/types'
 import { addDays, diffDays, fromMin, nowMin, todayKey, toMin } from '../lib/dates'
@@ -84,9 +84,9 @@ function draftFor(target: SheetTarget, records: ReturnType<typeof useData.getSta
       url: f.url ?? '',
       allDay: f.allDay,
       start: f.start,
-      startTime: f.startTime ?? '09:00',
+      startTime: f.startTime || '09:00',
       end: f.end,
-      endTime: f.endTime ?? '10:00',
+      endTime: f.endTime || '10:00',
       travel: f.travel ?? 0,
       repeat: e.repeat,
     }
@@ -168,7 +168,9 @@ function SheetBody({ target }: { target: SheetTarget }) {
   const setStart = (start: string) => {
     // Like Apple: moving the start moves the end with it.
     const span = diffDays(draft.start, draft.end)
-    set({ start, end: addDays(start, Math.max(0, span)) })
+    // A rule picked in this sheet follows the new date; an existing series is changed via "this / future".
+    const repeat = isNew || !originalEvent?.repeat ? followStart(draft.repeat, draft.start, start) : draft.repeat
+    set({ start, end: addDays(start, Math.max(0, span)), repeat })
   }
   const setStartTime = (startTime: string) => {
     if (!startTime) return
@@ -345,7 +347,7 @@ function SheetBody({ target }: { target: SheetTarget }) {
                     {draft.hasDate && (
                       <div className="fr">
                         <span />
-                        <input type="date" className="inline-input" aria-label="Date" value={draft.date} onChange={(e) => e.target.value && set({ date: e.target.value })} />
+                        <input type="date" className="inline-input" aria-label="Date" value={draft.date} onChange={(e) => e.target.value && set({ date: e.target.value, repeat: followStart(draft.repeat, draft.date, e.target.value) })} />
                       </div>
                     )}
                     <label className="fr">

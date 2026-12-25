@@ -83,7 +83,15 @@ export function expand(records: Records, from: DateKey, to: DateKey, today = tod
       const r = rec as unknown as Rec<CalEvent>
       const span = Math.max(0, diffDays(r.data.start, r.data.end))
       // Start a little early so events that began before `from` and run into it show too.
-      for (const d of occurrences(r.data.start, r.data.repeat, addDays(from, -span - 1), to)) {
+      const dates = occurrences(r.data.start, r.data.repeat, addDays(from, -span - 1), to)
+      for (const d of dates) {
+        const o = occOfEvent(r, d)
+        if (o && o.end >= from && o.start <= to) out.push(o)
+      }
+      // A single date moved from outside this range into it.
+      for (const [d, ex] of Object.entries(r.data.exceptions ?? {})) {
+        if (ex.deleted || (!ex.start && !ex.end) || dates.includes(d)) continue
+        if (!occurrences(r.data.start, r.data.repeat, d, d).length) continue
         const o = occOfEvent(r, d)
         if (o && o.end >= from && o.start <= to) out.push(o)
       }

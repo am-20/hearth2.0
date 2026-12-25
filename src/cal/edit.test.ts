@@ -81,3 +81,42 @@ describe('repeating tasks', () => {
     expect(completeRepeating({ title: 'x', done: false, list: 'inbox', createdAt: 0, date: '2027-01-04', repeat: { freq: 'daily', interval: 1, until: '2027-01-04' } })).toBeNull()
   })
 })
+
+describe('review fixes', () => {
+  const roundTrip = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+
+  it('keeps a field cleared on one date after saving and loading', () => {
+    const withPlace: CalEvent = { ...weekly, location: 'Office', travel: 15 }
+    const patch = changeOne(withPlace, '2027-01-11', fieldsOn('2027-01-11'))
+    const saved = roundTrip({ ...withPlace, ...patch })
+    const occ = expand(asRecords(saved), '2027-01-11', '2027-01-11')[0]
+    expect(occ.location).toBeFalsy()
+    expect(occ.travel).toBeFalsy()
+    // Untouched dates keep the series' place.
+    expect(expand(asRecords(saved), '2027-01-18', '2027-01-18')[0].location).toBe('Office')
+  })
+
+  it('shows a date moved into a week that its original date is not in', () => {
+    const patch = changeOne(weekly, '2027-01-18', fieldsOn('2027-01-15'))
+    const e = { ...weekly, ...patch }
+    expect(expand(asRecords(e), '2027-01-11', '2027-01-17').map((o) => o.start)).toEqual(['2027-01-11', '2027-01-15'])
+    expect(expand(asRecords(e), '2027-01-18', '2027-01-24').map((o) => o.start)).toEqual([])
+  })
+
+  it('drops one-off changes that no longer fall on the new series', () => {
+    const mondays: CalEvent = { ...weekly, exceptions: { '2027-02-01': { deleted: true }, '2027-02-08': { title: 'Gym late' } } }
+    const tuesdays = { freq: 'weekly' as const, interval: 1, days: [2] }
+    const out = splitFuture(mondays, '2027-01-18', fieldsOn('2027-01-19'), tuesdays)!
+    expect(out.fresh.exceptions).toEqual({})
+    const same = splitFuture(mondays, '2027-01-18', fieldsOn('2027-01-18', { title: 'New' }), weekly.repeat)!
+    expect(Object.keys(same.fresh.exceptions ?? {})).toEqual(['2027-02-01', '2027-02-08'])
+  })
+
+  it('moves an overdue repeating task past today in one tick', () => {
+    const t = { title: 'Капли', done: false, list: 'inbox', createdAt: 0, date: '2027-01-01', repeat: { freq: 'daily' as const, interval: 1 } }
+    expect(completeRepeating(t, '2027-01-04')!.next.date).toBe('2027-01-05')
+    const counted = { ...t, repeat: { ...t.repeat, count: 10 } }
+    expect(completeRepeating(counted, '2027-01-04')!.next.repeat?.count).toBe(6)
+    expect(completeRepeating({ ...t, repeat: { ...t.repeat, count: 3 } }, '2027-01-04')).toBeNull()
+  })
+})

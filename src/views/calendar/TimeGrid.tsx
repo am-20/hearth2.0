@@ -4,7 +4,7 @@ import { toggleTask } from '../../cal/actions'
 import { placeSideBySide } from '../../cal/layout'
 import { segmentOn, type Occ } from '../../cal/model'
 import { dateOf, fromMin, nowMin, todayKey, type DateKey } from '../../lib/dates'
-import { useToday } from '../../lib/useToday'
+import { useMinute, useToday } from '../../lib/useToday'
 
 const HOUR = 52
 const FOLD_END = 7 * 60
@@ -30,7 +30,7 @@ export function TimeGrid({
 }) {
   useToday()
   const today = todayKey()
-  const now = nowMin()
+  const now = useMinute()
   const scroller = useRef<HTMLDivElement>(null)
   const [openNight, setOpenNight] = useState(false)
 

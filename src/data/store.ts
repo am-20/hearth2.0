@@ -21,7 +21,8 @@ interface DataState {
   claim: (userId: string) => void
 }
 
-const markDirty = (dirty: string[], id: string) => (dirty.includes(id) ? dirty : [...dirty, id])
+// Always a new array, so sync sees every edit, including a second edit to a record not yet sent.
+const markDirty = (dirty: string[], id: string) => (dirty.includes(id) ? [...dirty] : [...dirty, id])
 
 export const useData = create<DataState>()(
   persist(
@@ -49,7 +50,9 @@ export const useData = create<DataState>()(
       },
       receive(remote) {
         if (!remote.length) return
-        set((s) => applyRemote(s.records, s.dirty, remote))
+        const s = get()
+        const out = applyRemote(s.records, s.dirty, remote)
+        if (out.records !== s.records || out.dirty.length !== s.dirty.length) set(out)
       },
       sent(stamps) {
         const done = new Set(stamps.filter(([id, at]) => get().records[id]?.updatedAt === at).map(([id]) => id))

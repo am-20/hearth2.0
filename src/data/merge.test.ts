@@ -45,3 +45,10 @@ describe('nextStamp', () => {
   it('never goes back in time when a clock is behind', () => expect(nextStamp(500, 200)).toBe(501))
   it('works for new records', () => expect(nextStamp(undefined, 200)).toBe(200))
 })
+
+describe('applyRemote with records already here', () => {
+  it('changes nothing when the server sends what this device has', () => {
+    const local = { a: rec('a', 3) }
+    expect(applyRemote(local, [], [rec('a', 3)]).records).toBe(local)
+  })
+})
