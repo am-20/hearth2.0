@@ -15,6 +15,8 @@ interface DataState {
   addMany: <T extends object>(kind: string, items: T[]) => string[]
   update: <T extends object>(id: string, patch: Partial<T>) => void
   remove: (id: string) => void
+  /** Brings a removed record back, for Undo. */
+  restore: (id: string, kind: string, data: Record<string, unknown>) => void
   /** Records from the server. */
   receive: (remote: Rec[]) => void
   /** These edits reached the server; ids edited again since stay pending. */
@@ -59,6 +61,11 @@ export const useData = create<DataState>()(
         const prev = get().records[id]
         if (!prev || prev.deleted) return
         const rec: Rec = { id, kind: prev.kind, data: {}, deleted: true, updatedAt: nextStamp(prev.updatedAt) }
+        set((s) => ({ records: { ...s.records, [id]: rec }, dirty: markDirty(s.dirty, id) }))
+      },
+      restore(id, kind, data) {
+        const prev = get().records[id]
+        const rec: Rec = { id, kind, data: { ...data }, updatedAt: nextStamp(prev?.updatedAt) }
         set((s) => ({ records: { ...s.records, [id]: rec }, dirty: markDirty(s.dirty, id) }))
       },
       receive(remote) {

@@ -443,6 +443,10 @@ p {
 }
 
 .row {
+  /* Long-press opens the task menu: no text selection or iPhone link preview. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1949,4 +1953,173 @@ button.row-title {
 .list-tab.on .list-tab-n {
   color: inherit;
   opacity: 0.7;
+}
+
+.row-flag {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.tab-add {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- Task menu: a sheet from the bottom on a phone, a small menu at the pointer on a computer ---------- */
+.menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+
+.menu-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(20 14 10 / 0.35);
+  animation: fade 0.15s;
+}
+
+.menu-layer.small .menu-backdrop {
+  background: transparent;
+}
+
+.menu {
+  position: absolute;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  /* Many lists scroll inside the menu instead of running off the screen. */
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: rise 0.2s var(--ease);
+}
+
+.menu-layer.small .menu {
+  right: auto;
+  bottom: auto;
+  max-height: calc(100dvh - 16px);
+  width: 260px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  animation: none;
+}
+
+.menu-title {
+  padding: 10px 12px 8px;
+  color: var(--mute);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  text-align: left;
+}
+
+.menu-layer.small .menu-item {
+  min-height: 36px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+
+.menu-item > span:nth-child(2) {
+  flex: 1;
+}
+
+.menu-note {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.menu-item.danger {
+  color: var(--accent-ink);
+}
+
+.menu-check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  color: var(--accent-ink);
+}
+
+.menu-back {
+  color: var(--mute);
+}
+
+.menu-line {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line);
+}
+
+.menu-cancel {
+  justify-content: center;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.menu-empty {
+  margin: 6px 12px 10px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu-backdrop {
+    animation: none;
+  }
+}
+
+/* ---------- Settings: add from the lock screen ---------- */
+.steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.copy-link {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }

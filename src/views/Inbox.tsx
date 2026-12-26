@@ -1,57 +1,32 @@
 import { Check, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { listOf, listsOf } from '../data/lists'
 import { ofKind, useData } from '../data/store'
 import type { Rec, Task } from '../data/types'
 import { toggleTask } from '../cal/actions'
 import { openEdit } from '../sheet/sheetState'
+import { useLongPress } from '../lib/useLongPress'
+import { useMinute } from '../lib/useToday'
 import { openAdd } from '../shell/addSheet'
+import { openTaskMenu } from '../shell/taskMenu'
+import { splitInbox } from './inboxRows'
 import { ViewHead } from '../shell/Shell'
-
-/** How long a ticked item stays in place before it moves to Completed. */
-const SETTLE = 1200
 
 export function Inbox() {
   const records = useData((s) => s.records)
   const remove = useData((s) => s.remove)
-  const [settling, setSettling] = useState<string[]>([])
   const [showDone, setShowDone] = useState(false)
   const [tab, setTab] = useState('inbox')
-  const timers = useRef(new Map<string, number>())
-
-  useEffect(() => {
-    const map = timers.current
-    return () => map.forEach((t) => window.clearTimeout(t))
-  }, [])
+  // Re-reads the clock every minute, so a day-old ticked task leaves without a reload.
+  useMinute()
 
   const lists = listsOf(records)
   // A list deleted on another device falls back to the Inbox tab.
   const here = lists.some((l) => l.id === tab) ? tab : 'inbox'
   const undated = ofKind<Task>(records, 'task').filter((t) => !t.data.date)
-  const tasks = undated.filter((t) => listOf(records, t.data) === here)
   const left = (id: string) => undated.filter((t) => !t.data.done && listOf(records, t.data) === id).length
   const listName = lists.find((l) => l.id === here)?.data.name
-  const open = tasks
-    .filter((t) => !t.data.done || settling.includes(t.id))
-    .sort((a, b) => b.data.createdAt - a.data.createdAt)
-  const done = tasks
-    .filter((t) => t.data.done && !settling.includes(t.id))
-    .sort((a, b) => (b.data.doneAt ?? 0) - (a.data.doneAt ?? 0))
-
-  const toggle = (t: Rec<Task>) => {
-    const nowDone = !t.data.done
-    toggleTask(t.id)
-    window.clearTimeout(timers.current.get(t.id))
-    if (!nowDone) {
-      setSettling((s) => s.filter((id) => id !== t.id))
-      return
-    }
-    setSettling((s) => [...s, t.id])
-    timers.current.set(
-      t.id,
-      window.setTimeout(() => setSettling((s) => s.filter((id) => id !== t.id)), SETTLE),
-    )
-  }
+  const { shown: open, older: done } = splitInbox(undated.filter((t) => listOf(records, t.data) === here))
 
   return (
     <>
@@ -87,7 +62,7 @@ export function Inbox() {
       ) : (
         <ul className="list">
           {open.map((t) => (
-            <Row key={t.id} task={t} onToggle={() => toggle(t)} />
+            <Row key={t.id} task={t} onToggle={() => toggleTask(t.id)} />
           ))}
         </ul>
       )}
@@ -100,7 +75,7 @@ export function Inbox() {
           {showDone && (
             <ul className="list">
               {done.map((t) => (
-                <Row key={t.id} task={t} onToggle={() => toggle(t)} onDelete={() => remove(t.id)} />
+                <Row key={t.id} task={t} onToggle={() => toggleTask(t.id)} onDelete={() => remove(t.id)} />
               ))}
             </ul>
           )}
@@ -111,9 +86,10 @@ export function Inbox() {
 }
 
 function Row({ task, onToggle, onDelete }: { task: Rec<Task>; onToggle: () => void; onDelete?: () => void }) {
-  const { title, done } = task.data
+  const { title, done, flagged } = task.data
+  const press = useLongPress((at) => openTaskMenu(task.id, at))
   return (
-    <li className={`row${done ? ' done' : ''}`}>
+    <li className={`row${done ? ' done' : ''}`} {...press}>
       <button
         type="button"
         className="tick"
@@ -124,6 +100,7 @@ function Row({ task, onToggle, onDelete }: { task: Rec<Task>; onToggle: () => vo
         <Check size={14} strokeWidth={3} aria-hidden="true" />
       </button>
       <button type="button" className="row-title" onClick={() => openEdit(task.id)}>
+        {flagged && <span className="row-flag" aria-label="Important">! </span>}
         {title}
       </button>
       {onDelete && (

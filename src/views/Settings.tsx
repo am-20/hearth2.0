@@ -5,6 +5,7 @@ import { useLook, type LookChoice } from '../lib/look'
 import { supabase } from '../lib/supabase'
 import { ViewHead } from '../shell/Shell'
 import { ImportCalendar } from './ImportCalendar'
+import { LockScreenAdd } from './LockScreenAdd'
 
 const LOOKS: { value: LookChoice; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -54,6 +55,8 @@ export function Settings() {
       </section>
 
       <ImportCalendar />
+
+      <LockScreenAdd />
 
       {supabase && (
         <section className="group">

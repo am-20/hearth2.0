@@ -1,3 +1,5 @@
+import { showToast } from '../shell/toast'
+import { shortDate } from './format'
 import { useData } from '../data/store'
 import type { CalEvent, Task } from '../data/types'
 import { completeRepeating, deleteFrom, type Scope } from './edit'
@@ -33,4 +35,35 @@ export function deleteItem(id: string, occDate?: string, scope: Scope = 'this') 
   const patch = deleteFrom(rec.data as unknown as CalEvent, occDate, scope)
   if (patch) update<CalEvent>(id, patch)
   else remove(id)
+}
+
+/** Gives a task a date (or a new one), with Undo. */
+export function moveTask(id: string, date: string) {
+  const { records, update } = useData.getState()
+  const rec = records[id]
+  if (!rec || rec.deleted || rec.kind !== 'task') return
+  const before = rec.data as unknown as Task
+  update<Task>(id, { date })
+  showToast(`Moved “${before.title}” to ${shortDate(date)}`, () => update<Task>(id, { date: before.date }))
+}
+
+/** Puts a task in another list ('inbox' for none), with Undo. */
+export function moveToList(id: string, list: string, listName: string) {
+  const { records, update } = useData.getState()
+  const rec = records[id]
+  if (!rec || rec.deleted || rec.kind !== 'task') return
+  const before = rec.data as unknown as Task
+  if (before.list === list) return
+  update<Task>(id, { list })
+  showToast(`Moved “${before.title}” to ${listName}`, () => update<Task>(id, { list: before.list }))
+}
+
+/** Deletes a task, with Undo. */
+export function deleteTask(id: string) {
+  const { records, remove, restore } = useData.getState()
+  const rec = records[id]
+  if (!rec || rec.deleted) return
+  const { kind, data } = rec
+  remove(id)
+  showToast(`Deleted “${String(data.title ?? '')}”`, () => restore(id, kind, data))
 }
