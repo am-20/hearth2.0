@@ -11,7 +11,7 @@ It's a web app: add it to the iPhone home screen, and use it in a browser on a c
 | 1 | Calendar: events and tasks, Apple-style repeats, Day / 3 days / Week / Month, sheets ✅ · calendar import ✅ | done |
 | 2 | Adding: English + Russian smart line with highlights and Undo, lists as Inbox tabs, ticked tasks stay a day, long-press / right-click menu, keyboard shortcuts, voice via the keyboard mic | done |
 | 3 | ~~Alerts (push notifications)~~: skipped, not needed for now | skipped |
-| 4 | Goals, morning home, Pages, personal touches, a color for each sphere of life | |
+| 4 | Goals, morning home, Pages, personal touches, a color for each sphere of life (colors done) | in progress |
 | 5 | Computer extras: week planning with the Inbox beside it, the year view, dragging tasks onto the calendar | |
 
 ### Spheres of life (step 4)

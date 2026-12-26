@@ -3,6 +3,7 @@ import type { CalEvent, EventFields, Task } from '../data/types'
 import type { Records } from '../data/merge'
 import { addDays, diffDays, toMin, todayKey, type DateKey } from '../lib/dates'
 import { occurrences } from './repeat'
+import { sphereOf, type SphereId } from '../data/spheres'
 
 /** One appearance of an event or task in the calendar. */
 export interface Occ {
@@ -24,6 +25,8 @@ export interface Occ {
   travel?: number
   done?: boolean
   overdue?: boolean
+  /** Its sphere of life, which gives it its color. */
+  sphere: SphereId | null
 }
 
 /** How long a task with a time takes up in the day view. */
@@ -71,6 +74,7 @@ function occOfEvent(rec: Rec<CalEvent>, occDate: DateKey): Occ | null {
     endMin: timed ? toMin(f.endTime!) : undefined,
     location: f.location,
     travel: timed ? f.travel : undefined,
+    sphere: sphereOf({ title: f.title, calendar: e.calendar, sphere: e.sphere }),
   }
 }
 
@@ -117,6 +121,7 @@ export function expand(records: Records, from: DateKey, to: DateKey, today = tod
         endMin: startMin === undefined ? undefined : Math.min(24 * 60, startMin + TASK_MINUTES),
         done: t.done,
         overdue,
+        sphere: sphereOf(t),
       })
     }
   }

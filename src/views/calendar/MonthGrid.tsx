@@ -47,7 +47,7 @@ export function MonthGrid({ anchor, occs, onOpenDay }: { anchor: DateKey; occs: 
           >
             <b>{parts(d).day}</b>
             {items.map((o) => (
-              <span key={o.key} className={`mg-item ${o.kind}${o.done ? ' done' : ''}`}>
+              <span key={o.key} className={`mg-item ${o.kind}${o.done ? ' done' : ''}`} data-sphere={o.sphere ?? undefined}>
                 {o.title}
               </span>
             ))}

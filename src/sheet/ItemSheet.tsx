@@ -1,10 +1,11 @@
-import { ChevronLeft } from 'lucide-react'
+import { Check, ChevronLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { changeOne, splitFuture } from '../cal/edit'
 import { deleteItem } from '../cal/actions'
 import { eventOn } from '../cal/model'
 import { describe, endRepeatLabel, followStart, type Repeat } from '../cal/repeat'
 import { listIdFor } from '../data/lists'
+import { autoSphere, SPHERES, sphereName, type SphereChoice, type SphereId } from '../data/spheres'
 import { useData } from '../data/store'
 import type { CalEvent, EventFields, Task } from '../data/types'
 import { addDays, diffDays, fromMin, nowMin, todayKey, toMin } from '../lib/dates'
@@ -12,7 +13,7 @@ import { EndRepeat, RepeatCustom, RepeatList } from './RepeatScreens'
 import { ScopeChoice } from './ScopeChoice'
 import { closeSheet, useSheet, type SheetTarget } from './sheetState'
 
-type Screen = 'main' | 'repeat' | 'custom' | 'end'
+type Screen = 'main' | 'repeat' | 'custom' | 'end' | 'sphere'
 
 interface Draft {
   kind: 'event' | 'task'
@@ -34,6 +35,10 @@ interface Draft {
   /** New tasks from the Add line: the list typed after # and the ! mark. */
   listName?: string
   flagged?: boolean
+  /** Picked by hand; undefined is automatic. */
+  sphere?: SphereChoice
+  /** The Apple calendar an imported event came from, which the automatic sphere follows. */
+  calendar?: string
 }
 
 const TRAVEL = [0, 5, 15, 30, 60, 90, 120]
@@ -102,6 +107,8 @@ function draftFor(target: SheetTarget, records: ReturnType<typeof useData.getSta
       endTime: f.endTime || '10:00',
       travel: f.travel ?? 0,
       repeat: e.repeat,
+      sphere: e.sphere,
+      calendar: e.calendar,
     }
   }
   const t = rec.data as unknown as Task
@@ -115,6 +122,7 @@ function draftFor(target: SheetTarget, records: ReturnType<typeof useData.getSta
     hasTime: Boolean(t.time),
     time: t.time ?? '09:00',
     repeat: t.repeat,
+    sphere: t.sphere,
   }
 }
 
@@ -158,6 +166,7 @@ function SheetBody({ target }: { target: SheetTarget }) {
   const { add, update } = useData.getState()
   const [draft, setDraft] = useState<Draft | null>(() => draftFor(target, useData.getState().records))
   const [screen, setScreen] = useState<Screen>('main')
+  const [initial] = useState(draft)
   const [asking, setAsking] = useState<null | 'save' | 'delete'>(null)
 
   useEffect(() => {
@@ -194,20 +203,22 @@ function SheetBody({ target }: { target: SheetTarget }) {
 
   const saveEvent = (scope?: 'this' | 'future') => {
     const fields = eventFields(draft)
+    // The sphere is the same for every date of a series.
+    const sphere = draft.sphere
     if (isNew) {
-      add<CalEvent>('event', { ...fields, repeat: draft.repeat, createdAt: Date.now() })
+      add<CalEvent>('event', { ...fields, repeat: draft.repeat, sphere, createdAt: Date.now() })
     } else if (editId && originalEvent) {
       if (!originalEvent.repeat || !occDate) {
-        update<CalEvent>(editId, { ...fields, repeat: draft.repeat })
+        update<CalEvent>(editId, { ...fields, repeat: draft.repeat, sphere })
       } else if (scope === 'this') {
-        update<CalEvent>(editId, changeOne(originalEvent, occDate, fields))
+        update<CalEvent>(editId, { ...changeOne(originalEvent, occDate, fields), sphere })
       } else {
         const split = splitFuture(originalEvent, occDate, fields, draft.repeat)
         if (split) {
-          update<CalEvent>(editId, split.old)
-          add<CalEvent>('event', split.fresh)
+          update<CalEvent>(editId, { ...split.old, sphere })
+          add<CalEvent>('event', { ...split.fresh, sphere })
         } else {
-          update<CalEvent>(editId, { ...fields, repeat: draft.repeat })
+          update<CalEvent>(editId, { ...fields, repeat: draft.repeat, sphere })
         }
       }
     }
@@ -222,6 +233,7 @@ function SheetBody({ target }: { target: SheetTarget }) {
       date: draft.hasDate ? draft.date : undefined,
       time: draft.hasDate && draft.hasTime ? draft.time : undefined,
       repeat: draft.hasDate ? draft.repeat : undefined,
+      sphere: draft.sphere,
     }
     if (isNew) {
       const list = draft.listName ? listIdFor(draft.listName).id : 'inbox'
@@ -235,6 +247,11 @@ function SheetBody({ target }: { target: SheetTarget }) {
     if (!draft.title.trim()) return
     if (!isEvent) return saveTask()
     if (!isNew && originalEvent?.repeat && occDate) {
+      // Only the sphere changed: it belongs to the whole series, so there's nothing to ask.
+      if (initial && JSON.stringify({ ...draft, sphere: 0 }) === JSON.stringify({ ...initial, sphere: 0 })) {
+        if (editId && draft.sphere !== initial.sphere) update<CalEvent>(editId, { sphere: draft.sphere })
+        return closeSheet()
+      }
       // Changing the rule itself only makes sense for this and future dates.
       if (!sameRepeat(originalEvent.repeat, draft.repeat)) return saveEvent('future')
       return setAsking('save')
@@ -254,8 +271,10 @@ function SheetBody({ target }: { target: SheetTarget }) {
     repeat: 'Repeat',
     custom: 'Custom',
     end: 'End Repeat',
+    sphere: 'Sphere',
   }
-  const back: Record<Screen, Screen> = { main: 'main', repeat: 'main', custom: 'repeat', end: 'main' }
+  const back: Record<Screen, Screen> = { main: 'main', repeat: 'main', custom: 'repeat', end: 'main', sphere: 'main' }
+  const auto = autoSphere(draft.title, draft.calendar)
 
   return (
     <div className="isheet-layer">
@@ -345,6 +364,7 @@ function SheetBody({ target }: { target: SheetTarget }) {
                     )}
                   </div>
                   <RepeatRows draft={draft} start={repeatStart} setScreen={setScreen} />
+                  <SphereRow choice={draft.sphere} auto={auto} onOpen={() => setScreen('sphere')} />
                   <div className="grp">
                     <input className="fr-input" placeholder="URL" aria-label="URL" type="url" inputMode="url" value={draft.url} onChange={(e) => set({ url: e.target.value })} />
                     <textarea className="fr-input" placeholder="Notes" aria-label="Notes" rows={3} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
@@ -378,6 +398,7 @@ function SheetBody({ target }: { target: SheetTarget }) {
                     )}
                   </div>
                   {draft.hasDate && <RepeatRows draft={draft} start={repeatStart} setScreen={setScreen} />}
+                  <SphereRow choice={draft.sphere} auto={auto} onOpen={() => setScreen('sphere')} />
                   <div className="grp">
                     <input className="fr-input" placeholder="URL" aria-label="URL" type="url" inputMode="url" value={draft.url} onChange={(e) => set({ url: e.target.value })} />
                   </div>
@@ -397,6 +418,7 @@ function SheetBody({ target }: { target: SheetTarget }) {
 
           {screen === 'repeat' && <RepeatList start={repeatStart} value={draft.repeat} onChange={(repeat) => set({ repeat })} onCustom={() => setScreen('custom')} />}
           {screen === 'custom' && <RepeatCustom start={repeatStart} value={draft.repeat} isTask={!isEvent} onChange={(repeat) => set({ repeat })} />}
+          {screen === 'sphere' && <SphereList choice={draft.sphere} auto={auto} onChange={(sphere) => set({ sphere })} />}
           {screen === 'end' && draft.repeat && <EndRepeat start={repeatStart} value={draft.repeat} onChange={(repeat) => set({ repeat })} />}
         </div>
       </div>
@@ -416,6 +438,48 @@ function SheetBody({ target }: { target: SheetTarget }) {
         />
       )}
     </div>
+  )
+}
+
+function SphereRow({ choice, auto, onOpen }: { choice?: SphereChoice; auto: SphereId | null; onOpen: () => void }) {
+  const shown = choice === undefined ? auto : choice === 'none' ? null : choice
+  return (
+    <div className="grp">
+      <button type="button" className="fr" onClick={onOpen}>
+        <span>
+          Sphere
+          {choice === undefined && <small className="fr-sub">Automatic</small>}
+        </span>
+        <span className="v">
+          {shown && <i className="sphere-dot" data-sphere={shown} aria-hidden="true" />}
+          {sphereName(shown)}
+        </span>
+      </button>
+    </div>
+  )
+}
+
+/** Automatic, the ten spheres, or none. */
+function SphereList({ choice, auto, onChange }: { choice?: SphereChoice; auto: SphereId | null; onChange: (c: SphereChoice | undefined) => void }) {
+  const row = (value: SphereChoice | undefined, label: string, dot: SphereId | null, sub?: string) => (
+    <button key={value ?? 'auto'} type="button" className="fr" aria-pressed={choice === value} onClick={() => onChange(value)}>
+      <span className="fr-sphere">
+        {dot ? <i className="sphere-dot" data-sphere={dot} aria-hidden="true" /> : <i className="sphere-dot blank" aria-hidden="true" />}
+        {label}
+        {sub && <small className="fr-sub">{sub}</small>}
+      </span>
+      {choice === value && <Check size={18} className="check" aria-hidden="true" />}
+    </button>
+  )
+  return (
+    <>
+      <div className="grp">{row(undefined, 'Automatic', auto, auto ? sphereName(auto) : 'None fits the title yet')}</div>
+      <div className="grp">
+        {SPHERES.map((s) => row(s.id, s.name, s.id))}
+        {row('none', 'None', null)}
+      </div>
+      <p className="sheet-note">Automatic follows the calendar it came from, or the words and emoji in its title.</p>
+    </>
   )
 }
 

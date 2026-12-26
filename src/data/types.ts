@@ -1,4 +1,5 @@
 import type { Repeat } from '../cal/repeat'
+import type { SphereChoice } from './spheres'
 
 /**
  * Everything Hearth keeps is a record: a small JSON object with an id and a kind.
@@ -31,6 +32,8 @@ export interface Task {
   repeat?: Repeat
   /** Marked important with ! */
   flagged?: boolean
+  /** Sphere of life picked by hand; without it, one is chosen from the title. */
+  sphere?: SphereChoice
 }
 
 /** A list of tasks that aren't for a particular day, like groceries. Tasks point to it by id. */
@@ -59,10 +62,12 @@ export interface CalEvent {
   calendar?: string
   /** Its id in the calendar file it was imported from, so importing twice adds nothing twice. */
   icsUid?: string
+  /** Sphere of life picked by hand; without it, one is chosen from the calendar or title. Same for every date. */
+  sphere?: SphereChoice
   createdAt: number
 }
 
-export type EventFields = Omit<CalEvent, 'repeat' | 'exceptions' | 'createdAt' | 'calendar' | 'icsUid'>
+export type EventFields = Omit<CalEvent, 'repeat' | 'exceptions' | 'createdAt' | 'calendar' | 'icsUid' | 'sphere'>
 
 export interface EventException extends Partial<EventFields> {
   deleted?: boolean

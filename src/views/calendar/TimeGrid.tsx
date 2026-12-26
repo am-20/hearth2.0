@@ -128,7 +128,7 @@ export function TimeGrid({
                   width: `calc(${100 / p.cols}% - 3px)`,
                 }
                 return (
-                  <div key={o.key + d} className="tg-block-wrap">
+                  <div key={o.key + d} className="tg-block-wrap" data-sphere={o.sphere ?? undefined}>
                     {o.travel && d === o.start ? (
                       <div className="tg-travel" style={{ ...style, top: y(Math.max(0, p.from - o.travel)), height: Math.max(0, top - y(Math.max(0, p.from - o.travel))) }} />
                     ) : null}
@@ -192,6 +192,7 @@ export function Chip({ o, selected, onSelect }: { o: Occ; selected: boolean; onS
     <button
       type="button"
       className={`chip ${o.kind}${o.done ? ' done' : ''}${o.overdue ? ' overdue' : ''}${selected ? ' sel' : ''}`}
+      data-sphere={o.sphere ?? undefined}
       onClick={() => onSelect(o)}
     >
       {o.kind === 'task' && <TickDot o={o} />}

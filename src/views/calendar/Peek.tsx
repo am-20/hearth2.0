@@ -7,6 +7,7 @@ import { describe } from '../../cal/repeat'
 import { useData } from '../../data/store'
 import type { CalEvent, Task } from '../../data/types'
 import { openEdit } from '../../sheet/sheetState'
+import { sphereName } from '../../data/spheres'
 import { ScopeChoice } from '../../sheet/ScopeChoice'
 
 /** Tap a block: the full title and details show, and the week stays in view. */
@@ -47,6 +48,11 @@ export function Peek({ occ, onClose }: { occ: Occ; onClose: () => void }) {
           <div className="peek-main">
             <h2 className={occ.done ? 'is-done' : ''}>{occ.title}</h2>
             <p className={occ.overdue ? 'overdue' : ''}>{occ.overdue ? `Overdue · was due ${when({ ...occ, start: occ.occDate, end: occ.occDate })}` : when(occ)}</p>
+            {occ.sphere && (
+              <p>
+                <i className="sphere-dot" data-sphere={occ.sphere} aria-hidden="true" /> {sphereName(occ.sphere)}
+              </p>
+            )}
             {repeat && (
               <p>
                 <RepeatIcon size={13} aria-hidden="true" /> {repeat}

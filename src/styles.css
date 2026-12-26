@@ -729,13 +729,122 @@ p {
    ========================================================= */
 :root,
 [data-look='paper'] {
-  --ev: #3f6db5;
   --task: #8c7b69;
+  --sp-none: #857565;
+  --spf-none: #e6ddd0;
 }
 
 [data-look='night'] {
-  --ev: #7ea4e6;
   --task: #a3917e;
+  --sp-none: #a3917e;
+  --spf-none: #2e2620;
+}
+
+/* Items with no sphere are a quiet neutral; a sphere below swaps in its own two colors. */
+.chip,
+.tg-block-wrap,
+.mg-item,
+.sphere-dot {
+  --ev: var(--sp-none);
+  --fill: var(--spf-none);
+}
+
+/* Spheres of life: a line color and a fill for each, per look (checked for contrast in both). */
+:root,
+[data-look='paper'] {
+  --sp-love: #bb5752;
+  --spf-love: #fecbc6;
+  --sp-self: #b25785;
+  --spf-self: #ffc7e0;
+  --sp-family: #b3621e;
+  --spf-family: #ffcead;
+  --sp-social: #99740e;
+  --spf-social: #f2d69c;
+  --sp-money: #698722;
+  --spf-money: #cde3a9;
+  --sp-health: #249057;
+  --spf-health: #afe9c2;
+  --sp-home: #158b8c;
+  --spf-home: #98eae9;
+  --sp-travel: #0f85b2;
+  --spf-travel: #ace2ff;
+  --sp-work: #4e78c7;
+  --spf-work: #c6dafd;
+  --sp-growth: #8766bb;
+  --spf-growth: #dfd0ff;
+}
+
+[data-look='night'] {
+  --sp-love: #ed8c84;
+  --spf-love: #612e2b;
+  --sp-self: #e38ab5;
+  --spf-self: #5d2e45;
+  --sp-family: #e5955d;
+  --spf-family: #5d3414;
+  --sp-social: #cda448;
+  --spf-social: #523c01;
+  --sp-money: #99b860;
+  --spf-money: #374615;
+  --sp-health: #66c189;
+  --spf-health: #174b2e;
+  --sp-home: #25c2c2;
+  --spf-home: #004a4a;
+  --sp-travel: #4eb8e9;
+  --spf-travel: #014660;
+  --sp-work: #81aaf7;
+  --spf-work: #293f67;
+  --sp-growth: #b699eb;
+  --spf-growth: #463661;
+}
+
+[data-sphere='love'] {
+  --ev: var(--sp-love);
+  --fill: var(--spf-love);
+}
+
+[data-sphere='self'] {
+  --ev: var(--sp-self);
+  --fill: var(--spf-self);
+}
+
+[data-sphere='family'] {
+  --ev: var(--sp-family);
+  --fill: var(--spf-family);
+}
+
+[data-sphere='social'] {
+  --ev: var(--sp-social);
+  --fill: var(--spf-social);
+}
+
+[data-sphere='money'] {
+  --ev: var(--sp-money);
+  --fill: var(--spf-money);
+}
+
+[data-sphere='health'] {
+  --ev: var(--sp-health);
+  --fill: var(--spf-health);
+}
+
+[data-sphere='home'] {
+  --ev: var(--sp-home);
+  --fill: var(--spf-home);
+}
+
+[data-sphere='travel'] {
+  --ev: var(--sp-travel);
+  --fill: var(--spf-travel);
+}
+
+[data-sphere='work'] {
+  --ev: var(--sp-work);
+  --fill: var(--spf-work);
+}
+
+[data-sphere='growth'] {
+  --ev: var(--sp-growth);
+  --fill: var(--spf-growth);
 }
 
 .main.main-cal {
@@ -903,7 +1012,8 @@ p {
   padding: 2px 5px;
   border: 0;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--ev) 20%, var(--bg));
+  background: var(--fill);
+  box-shadow: inset 3px 0 0 var(--ev);
   color: var(--ink);
   font-size: 11px;
   line-height: 1.2;
@@ -918,8 +1028,7 @@ p {
 }
 
 .chip.task {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--ev);
 }
 
 .chip.overdue {
@@ -1003,7 +1112,7 @@ p {
   border: 0;
   border-left: 3px solid var(--ev);
   border-radius: 5px;
-  background: color-mix(in srgb, var(--ev) 18%, var(--bg));
+  background: var(--fill);
   color: var(--ink);
   font-size: 11px;
   line-height: 1.2;
@@ -1014,8 +1123,7 @@ p {
 .tg-block.task {
   flex-direction: row;
   gap: 4px;
-  border: 1px dashed var(--task);
-  background: var(--surface);
+  border: 1px dashed var(--ev);
 }
 
 .tg-title {
@@ -1065,7 +1173,7 @@ p {
   width: 13px;
   height: 13px;
   margin-top: 1px;
-  border: 1.5px solid var(--task);
+  border: 1.5px solid var(--ev, var(--task));
   border-radius: 50%;
   color: var(--on-accent);
   cursor: pointer;
@@ -1157,7 +1265,8 @@ p {
   display: block;
   padding: 1px 3px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--ev) 18%, var(--bg));
+  background: var(--fill);
+  box-shadow: inset 2px 0 0 var(--ev);
   font-size: 10px;
   line-height: 1.25;
   overflow: hidden;
@@ -1166,8 +1275,7 @@ p {
 }
 
 .mg-item.task {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--ev);
 }
 
 @media (min-width: 900px) {
@@ -2180,4 +2288,32 @@ button.row-title {
 /* The row under the lifted copy steps back. */
 .row.lifted {
   visibility: hidden;
+}
+
+/* A sphere's color as a dot, in the sheet and the peek. */
+.sphere-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ev);
+  vertical-align: 0;
+}
+
+.sphere-dot.blank {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.fr-sphere {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.fr-sphere .fr-sub {
+  color: var(--mute);
+  margin-left: 8px;
 }
