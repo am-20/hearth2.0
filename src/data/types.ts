@@ -14,7 +14,7 @@ export interface Rec<T = Record<string, unknown>> {
   deleted?: boolean
 }
 
-/** A to-do, like an Apple reminder. Alerts arrive in a later step. */
+/** A to-do, like an Apple reminder. */
 export interface Task {
   title: string
   done: boolean
