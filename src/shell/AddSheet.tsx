@@ -55,7 +55,6 @@ function whereText(r: Parsed, lists: string[]): string {
 export function AddSheet() {
   const open = useAddSheet((s) => s.open)
   const text = useAddSheet((s) => s.text)
-  const voice = useAddSheet((s) => s.voice)
   const records = useData((s) => s.records)
   const add = useData((s) => s.add)
   const remove = useData((s) => s.remove)
@@ -224,9 +223,7 @@ export function AddSheet() {
           </div>
         ) : (
           <p className="add-hint">
-            {voice
-              ? 'Tap 🎙 on the keyboard and say it, like “Dentist tomorrow at 3”.'
-              : 'Try “Gym every mon wed fri 19:00-20:30” or “Купить молоко #продукты”. No date goes to the Inbox.'}
+            Try “Gym every mon wed fri 19:00-20:30” or “Купить молоко #продукты”. No date goes to the Inbox.
           </p>
         )}
 

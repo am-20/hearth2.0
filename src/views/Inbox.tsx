@@ -8,7 +8,7 @@ import { openEdit } from '../sheet/sheetState'
 import { useLongPress } from '../lib/useLongPress'
 import { useMinute } from '../lib/useToday'
 import { openAdd } from '../shell/addSheet'
-import { openTaskMenu } from '../shell/taskMenu'
+import { openTaskMenu, useTaskMenu } from '../shell/taskMenu'
 import { splitInbox } from './inboxRows'
 import { ViewHead } from '../shell/Shell'
 
@@ -55,7 +55,7 @@ export function Inbox() {
         <section className="empty">
           <h2>{listName ? `Nothing in ${listName}` : 'All clear'}</h2>
           <p>{listName ? `Add “#${listName}” to a line to put it here.` : 'Anything you add lands here until you give it a date.'}</p>
-          <button type="button" className="btn" onClick={() => openAdd()}>
+          <button type="button" className="btn" onClick={openAdd}>
             <Plus size={18} aria-hidden="true" /> Add something
           </button>
         </section>
@@ -87,9 +87,10 @@ export function Inbox() {
 
 function Row({ task, onToggle, onDelete }: { task: Rec<Task>; onToggle: () => void; onDelete?: () => void }) {
   const { title, done, flagged } = task.data
-  const press = useLongPress((at) => openTaskMenu(task.id, at))
+  const { pressing, handlers } = useLongPress((at, el) => openTaskMenu(task.id, at, el))
+  const lifted = useTaskMenu((s) => s.id === task.id)
   return (
-    <li className={`row${done ? ' done' : ''}`} {...press}>
+    <li className={`row${done ? ' done' : ''}${pressing ? ' pressing' : ''}${lifted ? ' lifted' : ''}`} {...handlers}>
       <button
         type="button"
         className="tick"

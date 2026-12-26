@@ -14,11 +14,13 @@ const nextMonday = (today: string) => addDays(today, ((8 - weekday(today)) % 7) 
 
 /** The menu for a task: long-press on a phone, right-click on a computer. */
 export function TaskMenu() {
-  const { id, at, openedAt, screen } = useTaskMenu()
+  const { id, at, rect, screen } = useTaskMenu()
+  const downOnBackdrop = useRef(false)
   const records = useData((s) => s.records)
   const today = keyOf(useToday())
   const panel = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const [liftTop, setLiftTop] = useState<number | null>(null)
   const rec = id ? records[id] : undefined
   const task = rec && !rec.deleted && rec.kind === 'task' ? (rec.data as unknown as Task) : null
   const small = Boolean(at) && window.matchMedia('(min-width: 900px)').matches
@@ -37,6 +39,12 @@ export function TaskMenu() {
     const h = panel.current.offsetHeight
     setPos({ left: Math.max(8, Math.min(at.x, window.innerWidth - MENU_W - 8)), top: Math.max(8, Math.min(at.y, window.innerHeight - h - 8)) })
   }, [small, at, screen, id])
+  // The lifted task stays where it was, unless the sheet would cover it: then it rises just above.
+  useLayoutEffect(() => {
+    if (!rect || !panel.current) return setLiftTop(null)
+    const sheetTop = small ? Infinity : panel.current.getBoundingClientRect().top
+    setLiftTop(Math.max(8, Math.min(rect.top, sheetTop - rect.height - 16)))
+  }, [rect, small, screen, id])
 
   if (!id || !task) return null
   const lists = listsOf(records)
@@ -55,11 +63,29 @@ export function TaskMenu() {
     <div className={`menu-layer${small ? ' small' : ''}`}>
       <div
         className="menu-backdrop"
+        // Only a tap that starts on the backdrop closes it: the finger that long-pressed
+        // lifts over it, and its click must not close the menu it just opened.
+        onPointerDown={() => (downOnBackdrop.current = true)}
         onClick={() => {
-          // The finger that long-pressed lifts over the backdrop: that's not a tap to close.
-          if (Date.now() - openedAt > 400) closeTaskMenu()
+          if (downOnBackdrop.current) closeTaskMenu()
+          downOnBackdrop.current = false
         }}
       />
+      {rect && liftTop !== null && (
+        <div
+          className={`menu-lift${task.done ? ' done' : ''}`}
+          aria-hidden="true"
+          style={{ top: liftTop, left: rect.left - 12, width: rect.width + 24, height: rect.height }}
+        >
+          <span className="tick" aria-pressed={task.done}>
+            <Check size={14} strokeWidth={3} />
+          </span>
+          <span className="menu-lift-title">
+            {task.flagged && <span className="row-flag">! </span>}
+            {task.title}
+          </span>
+        </div>
+      )}
       <div
         ref={panel}
         className="menu"
